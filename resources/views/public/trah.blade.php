@@ -272,19 +272,20 @@
             .trah-container {
                 overflow: visible !important;
                 display: flex !important;
-                align-items: center !important;
+                align-items: flex-start !important;
                 justify-content: center !important;
                 width: 100% !important;
                 flex: 1 1 auto !important;
-                padding: 0 !important;
-                margin: auto auto !important;
+                padding: 6px 0 0 0 !important;
+                margin: 0 auto !important;
                 background: #ffffff !important;
                 white-space: nowrap !important;
             }
 
             #trah-tree-root {
                 display: inline-block !important;
-                transform-origin: center center !important;
+                margin: 0 auto !important;
+                transform-origin: top center !important;
                 white-space: nowrap !important;
             }
 
@@ -612,7 +613,7 @@
                 tree.style.zoom = scale;
             } else {
                 tree.style.transform = `scale(${scale})`;
-                tree.style.transformOrigin = 'center center';
+                tree.style.transformOrigin = 'top center';
             }
 
             if (container) {
