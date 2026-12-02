@@ -4,6 +4,7 @@ use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schedule;
 use App\Models\User;
 
 Artisan::command('inspire', function () {
@@ -122,6 +123,12 @@ Artisan::command('logs:seed', function () {
     $this->info("Berhasil membuat catatan log awal!");
     return 0;
 })->purpose('Membuat data awal catatan log aktivitas');
+
+Schedule::command('backup:gdrive')
+    ->dailyAt((string) config('backup.schedule_time', '23:00'))
+    ->timezone((string) config('backup.timezone', 'Asia/Jakarta'))
+    ->withoutOverlapping()
+    ->appendOutputTo(storage_path('logs/backup-gdrive.log'));
 
 
 
