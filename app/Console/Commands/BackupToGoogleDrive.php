@@ -40,8 +40,11 @@ class BackupToGoogleDrive extends Command
         $sizeKb = number_format($result['size_bytes'] / 1024, 2);
 
         if ($result['uploaded']) {
-            $summary = "Backup harian [{$result['filename']}] ({$sizeKb} KB) berhasil dibuat dan diunggah ke Google Drive"
-                . ($result['pruned_drive_count'] > 0 ? " ({$result['pruned_drive_count']} backup lama dihapus)." : '.');
+            $modeNote = ($result['mode'] ?? 'overwrite') === 'overwrite'
+                ? ' (mode overwrite: ' . $result['pruned_drive_count'] . ' versi lama diganti)'
+                : ($result['pruned_drive_count'] > 0 ? " ({$result['pruned_drive_count']} backup lama dihapus)" : '');
+
+            $summary = "Backup harian [{$result['filename']}] ({$sizeKb} KB) berhasil dibuat dan diunggah ke Google Drive{$modeNote}.";
 
             Log::info($summary, ['drive_file_id' => $result['drive_file_id']]);
             $this->recordLog('BACKUP', $summary);

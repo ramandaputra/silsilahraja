@@ -4,9 +4,12 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Jadwal Backup Otomatis
+    | Mode & Jadwal Backup Otomatis
     |--------------------------------------------------------------------------
+    | mode: 'overwrite' (1 file terbaru selalu ditimpa agar hemat penyimpanan)
+    |       'daily'     (simpan arsip harian sesuai masa retensi hari)
     */
+    'mode'          => env('BACKUP_MODE', 'overwrite'),
     'schedule_time' => env('BACKUP_SCHEDULE_TIME', '23:00'),
     'timezone'      => env('BACKUP_TIMEZONE', 'Asia/Jakarta'),
 

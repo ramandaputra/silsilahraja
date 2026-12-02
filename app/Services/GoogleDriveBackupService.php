@@ -15,6 +15,7 @@ use ZipArchive;
 class GoogleDriveBackupService
 {
     private const BACKUP_PREFIX = 'backup-silsilahraja-';
+    private const LATEST_FILENAME = 'backup-silsilahraja-latest.zip';
 
     /**
      * Memeriksa apakah kredensial OAuth2 Google Drive sudah terisi lengkap.
@@ -39,27 +40,36 @@ class GoogleDriveBackupService
         $backupDir = config('backup.local_path', storage_path('app/backups'));
         File::ensureDirectoryExists($backupDir);
 
+        $isOverwrite = config('backup.mode', 'overwrite') === 'overwrite';
         $timestamp = now(config('backup.timezone', 'Asia/Jakarta'))->format('Y-m-d_His');
-        $zipFilename = self::BACKUP_PREFIX . $timestamp . '.zip';
+        $zipFilename = $isOverwrite
+            ? self::LATEST_FILENAME
+            : self::BACKUP_PREFIX . $timestamp . '.zip';
         $zipPath = $backupDir . DIRECTORY_SEPARATOR . $zipFilename;
+        $tempZipPath = $backupDir . DIRECTORY_SEPARATOR . 'temp-archive-' . $timestamp . '.zip';
         $tempSqlPath = $backupDir . DIRECTORY_SEPARATOR . 'temp-database-' . $timestamp . '.sql';
 
         try {
             $this->dumpDatabase($tempSqlPath);
-            $this->createZipArchive($zipPath, $tempSqlPath);
+            $this->createZipArchive($tempZipPath, $tempSqlPath);
+            if (!@rename($tempZipPath, $zipPath)) {
+                throw new RuntimeException("Gagal memindahkan arsip sementara ke {$zipPath}.");
+            }
         } finally {
             if (file_exists($tempSqlPath)) {
                 @unlink($tempSqlPath);
             }
+            if (file_exists($tempZipPath)) {
+                @unlink($tempZipPath);
+            }
         }
 
         $sizeBytes = filesize($zipPath) ?: 0;
-        $prunedLocal = $this->pruneLocalBackups(
-            $backupDir,
-            max(1, (int) config('backup.local_retention_count', 7))
-        );
+        $localKeepCount = $isOverwrite ? 1 : max(1, (int) config('backup.local_retention_count', 7));
+        $prunedLocal = $this->pruneLocalBackups($backupDir, $localKeepCount, $zipPath);
 
         $result = [
+            'mode'                => $isOverwrite ? 'overwrite' : 'daily',
             'filename'            => $zipFilename,
             'zip_path'            => $zipPath,
             'size_bytes'          => $sizeBytes,
@@ -78,12 +88,17 @@ class GoogleDriveBackupService
         $accessToken = $this->fetchGoogleAccessToken();
         $folderId = (string) config('backup.google_drive.folder_id');
         $uploaded = $this->uploadZipResumable($accessToken, $zipPath, $zipFilename, $folderId);
+        $uploadedId = $uploaded['id'] ?? null;
 
-        $keepDays = $retentionDays ?? max(1, (int) config('backup.google_drive.retention_days', 30));
-        $prunedDrive = $this->pruneDriveBackups($accessToken, $folderId, $keepDays);
+        if ($isOverwrite) {
+            $prunedDrive = $this->pruneDriveDuplicates($accessToken, $folderId, $uploadedId);
+        } else {
+            $keepDays = $retentionDays ?? max(1, (int) config('backup.google_drive.retention_days', 30));
+            $prunedDrive = $this->pruneDriveBackups($accessToken, $folderId, $keepDays);
+        }
 
         $result['uploaded'] = true;
-        $result['drive_file_id'] = $uploaded['id'] ?? null;
+        $result['drive_file_id'] = $uploadedId;
         $result['drive_link'] = $uploaded['webViewLink'] ?? null;
         $result['pruned_drive_count'] = $prunedDrive;
 
@@ -439,6 +454,17 @@ class GoogleDriveBackupService
     }
 
     /**
+     * Menghapus seluruh arsip backup sebelumnya pada folder Drive saat mode overwrite aktif.
+     */
+    private function pruneDriveDuplicates(string $accessToken, string $folderId, ?string $keepFileId): int
+    {
+        $safeFolderId = str_replace("'", "\\'", $folderId);
+        $query = "'{$safeFolderId}' in parents and name contains '" . self::BACKUP_PREFIX . "' and trashed = false";
+
+        return $this->deleteDriveFilesByQuery($accessToken, $query, $keepFileId);
+    }
+
+    /**
      * Menghapus arsip backup lama di Google Drive sesuai masa retensi hari.
      */
     private function pruneDriveBackups(string $accessToken, string $folderId, int $retentionDays): int
@@ -447,6 +473,14 @@ class GoogleDriveBackupService
         $cutoffIso = now('UTC')->subDays($retentionDays)->toIso8601String();
         $query = "'{$safeFolderId}' in parents and name contains '" . self::BACKUP_PREFIX . "' and trashed = false and createdTime < '{$cutoffIso}'";
 
+        return $this->deleteDriveFilesByQuery($accessToken, $query);
+    }
+
+    /**
+     * Mencari file Google Drive sesuai query lalu menghapusnya secara permanen.
+     */
+    private function deleteDriveFilesByQuery(string $accessToken, string $query, ?string $excludeFileId = null): int
+    {
         $listResponse = Http::withToken($accessToken)
             ->timeout(30)
             ->get('https://www.googleapis.com/drive/v3/files', [
@@ -463,7 +497,7 @@ class GoogleDriveBackupService
 
         $deleted = 0;
         foreach ($listResponse->json('files', []) as $file) {
-            if (empty($file['id'])) {
+            if (empty($file['id']) || ($excludeFileId !== null && $file['id'] === $excludeFileId)) {
                 continue;
             }
             $delResponse = Http::withToken($accessToken)
@@ -481,17 +515,28 @@ class GoogleDriveBackupService
     /**
      * Menyimpan hanya sejumlah N file backup lokal terbaru agar disk hosting tidak penuh.
      */
-    private function pruneLocalBackups(string $backupDir, int $keepCount): int
+    private function pruneLocalBackups(string $backupDir, int $keepCount, string $protectedPath = ''): int
     {
         $files = glob($backupDir . DIRECTORY_SEPARATOR . self::BACKUP_PREFIX . '*.zip') ?: [];
         if (count($files) <= $keepCount) {
             return 0;
         }
 
-        usort($files, fn (string $a, string $b) => filemtime($b) <=> filemtime($a));
+        usort($files, function (string $a, string $b) use ($protectedPath): int {
+            if ($protectedPath !== '' && $a === $protectedPath) {
+                return -1;
+            }
+            if ($protectedPath !== '' && $b === $protectedPath) {
+                return 1;
+            }
+            return filemtime($b) <=> filemtime($a);
+        });
 
         $deleted = 0;
         foreach (array_slice($files, $keepCount) as $oldFile) {
+            if ($protectedPath !== '' && $oldFile === $protectedPath) {
+                continue;
+            }
             if (@unlink($oldFile)) {
                 $deleted++;
             }
