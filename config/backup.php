@@ -9,9 +9,10 @@ return [
     | mode: 'overwrite' (1 file terbaru selalu ditimpa agar hemat penyimpanan)
     |       'daily'     (simpan arsip harian sesuai masa retensi hari)
     */
-    'mode'          => env('BACKUP_MODE', 'overwrite'),
-    'schedule_time' => env('BACKUP_SCHEDULE_TIME', '23:00'),
-    'timezone'      => env('BACKUP_TIMEZONE', 'Asia/Jakarta'),
+    'mode'            => env('BACKUP_MODE', 'overwrite'),
+    'include_storage' => (bool) env('BACKUP_INCLUDE_STORAGE', false),
+    'schedule_time'   => env('BACKUP_SCHEDULE_TIME', '23:00'),
+    'timezone'        => env('BACKUP_TIMEZONE', 'Asia/Jakarta'),
 
     /*
     |--------------------------------------------------------------------------
@@ -23,10 +24,12 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Google Drive (OAuth 2.0 API v3)
+    | Google Drive (Webhook Apps Script atau OAuth 2.0 API v3)
     |--------------------------------------------------------------------------
     */
     'google_drive' => [
+        'webhook_url'    => env('GOOGLE_DRIVE_WEBHOOK_URL'),
+        'webhook_secret' => env('GOOGLE_DRIVE_WEBHOOK_SECRET'),
         'client_id'      => env('GOOGLE_DRIVE_CLIENT_ID'),
         'client_secret'  => env('GOOGLE_DRIVE_CLIENT_SECRET'),
         'refresh_token'  => env('GOOGLE_DRIVE_REFRESH_TOKEN'),

@@ -15,12 +15,24 @@ use ZipArchive;
 class GoogleDriveBackupService
 {
     private const BACKUP_PREFIX = 'backup-silsilahraja-';
-    private const LATEST_FILENAME = 'backup-silsilahraja-latest.zip';
+    private const LATEST_BASENAME = 'backup-silsilahraja-latest';
 
     /**
-     * Memeriksa apakah kredensial OAuth2 Google Drive sudah terisi lengkap.
+     * Memeriksa apakah metode upload Google Drive (Webhook Apps Script atau OAuth2) sudah dikonfigurasi.
      */
     public function isGoogleDriveConfigured(): bool
+    {
+        return $this->isWebhookConfigured() || $this->isOAuthConfigured();
+    }
+
+    private function isWebhookConfigured(): bool
+    {
+        $cfg = config('backup.google_drive', []);
+
+        return !empty($cfg['webhook_url']) && !empty($cfg['folder_id']);
+    }
+
+    private function isOAuthConfigured(): bool
     {
         $cfg = config('backup.google_drive', []);
 
@@ -31,7 +43,7 @@ class GoogleDriveBackupService
     }
 
     /**
-     * Menjalankan proses backup penuh: dump DB, buat arsip ZIP, upload ke Google Drive, dan bersihkan arsip lama.
+     * Menjalankan proses backup penuh: dump DB (dan opsional storage), upload ke Google Drive, dan bersihkan versi lama.
      *
      * @return array<string, mixed>
      */
@@ -41,19 +53,30 @@ class GoogleDriveBackupService
         File::ensureDirectoryExists($backupDir);
 
         $isOverwrite = config('backup.mode', 'overwrite') === 'overwrite';
+        $includeStorage = (bool) config('backup.include_storage', false);
+        $extension = $includeStorage ? 'zip' : 'sql';
+        $mimeType = $includeStorage ? 'application/zip' : 'application/sql';
+
         $timestamp = now(config('backup.timezone', 'Asia/Jakarta'))->format('Y-m-d_His');
-        $zipFilename = $isOverwrite
-            ? self::LATEST_FILENAME
-            : self::BACKUP_PREFIX . $timestamp . '.zip';
-        $zipPath = $backupDir . DIRECTORY_SEPARATOR . $zipFilename;
-        $tempZipPath = $backupDir . DIRECTORY_SEPARATOR . 'temp-archive-' . $timestamp . '.zip';
+        $backupFilename = $isOverwrite
+            ? self::LATEST_BASENAME . '.' . $extension
+            : self::BACKUP_PREFIX . $timestamp . '.' . $extension;
+        $backupPath = $backupDir . DIRECTORY_SEPARATOR . $backupFilename;
         $tempSqlPath = $backupDir . DIRECTORY_SEPARATOR . 'temp-database-' . $timestamp . '.sql';
+        $tempZipPath = $backupDir . DIRECTORY_SEPARATOR . 'temp-archive-' . $timestamp . '.zip';
 
         try {
             $this->dumpDatabase($tempSqlPath);
-            $this->createZipArchive($tempZipPath, $tempSqlPath);
-            if (!@rename($tempZipPath, $zipPath)) {
-                throw new RuntimeException("Gagal memindahkan arsip sementara ke {$zipPath}.");
+
+            if ($includeStorage) {
+                $this->createZipArchive($tempZipPath, $tempSqlPath);
+                if (!@rename($tempZipPath, $backupPath)) {
+                    throw new RuntimeException("Gagal memindahkan arsip sementara ke {$backupPath}.");
+                }
+            } else {
+                if (!@rename($tempSqlPath, $backupPath)) {
+                    throw new RuntimeException("Gagal memindahkan dump SQL sementara ke {$backupPath}.");
+                }
             }
         } finally {
             if (file_exists($tempSqlPath)) {
@@ -64,14 +87,15 @@ class GoogleDriveBackupService
             }
         }
 
-        $sizeBytes = filesize($zipPath) ?: 0;
+        $sizeBytes = filesize($backupPath) ?: 0;
         $localKeepCount = $isOverwrite ? 1 : max(1, (int) config('backup.local_retention_count', 7));
-        $prunedLocal = $this->pruneLocalBackups($backupDir, $localKeepCount, $zipPath);
+        $prunedLocal = $this->pruneLocalBackups($backupDir, $localKeepCount, $backupPath);
 
         $result = [
             'mode'                => $isOverwrite ? 'overwrite' : 'daily',
-            'filename'            => $zipFilename,
-            'zip_path'            => $zipPath,
+            'filename'            => $backupFilename,
+            'file_path'           => $backupPath,
+            'zip_path'            => $backupPath,
             'size_bytes'          => $sizeBytes,
             'uploaded'            => false,
             'drive_configured'    => $this->isGoogleDriveConfigured(),
@@ -85,9 +109,20 @@ class GoogleDriveBackupService
             return $result;
         }
 
-        $accessToken = $this->fetchGoogleAccessToken();
         $folderId = (string) config('backup.google_drive.folder_id');
-        $uploaded = $this->uploadZipResumable($accessToken, $zipPath, $zipFilename, $folderId);
+
+        if ($this->isWebhookConfigured()) {
+            $uploaded = $this->uploadViaWebhook($backupPath, $backupFilename, $folderId, $isOverwrite);
+            $result['uploaded'] = true;
+            $result['drive_file_id'] = $uploaded['id'] ?? null;
+            $result['drive_link'] = $uploaded['url'] ?? null;
+            $result['pruned_drive_count'] = (int) ($uploaded['overwritten'] ?? 0);
+
+            return $result;
+        }
+
+        $accessToken = $this->fetchGoogleAccessToken();
+        $uploaded = $this->uploadFileResumable($accessToken, $backupPath, $backupFilename, $folderId, $mimeType);
         $uploadedId = $uploaded['id'] ?? null;
 
         if ($isOverwrite) {
@@ -372,6 +407,46 @@ class GoogleDriveBackupService
     }
 
     /**
+     * Mengunggah file SQL ke Google Drive melalui Google Apps Script Web App.
+     *
+     * @return array<string, mixed>
+     */
+    private function uploadViaWebhook(string $filePath, string $filename, string $folderId, bool $overwrite): array
+    {
+        $cfg = config('backup.google_drive', []);
+        $webhookUrl = (string) $cfg['webhook_url'];
+        $content = file_get_contents($filePath);
+
+        if ($content === false || $content === '') {
+            throw new RuntimeException('Isi file backup kosong atau gagal dibaca.');
+        }
+
+        $isZip = str_ends_with(strtolower($filename), '.zip');
+
+        $response = Http::timeout(120)
+            ->post($webhookUrl, [
+                'secret'    => (string) ($cfg['webhook_secret'] ?? ''),
+                'folder_id' => $folderId,
+                'filename'  => $filename,
+                'overwrite' => $overwrite,
+                'is_base64' => $isZip,
+                'sql'       => $isZip ? base64_encode($content) : $content,
+            ]);
+
+        if (!$response->successful()) {
+            throw new RuntimeException('Gagal mengunggah ke Webhook Google Drive: HTTP ' . $response->status());
+        }
+
+        $data = $response->json();
+        if (!is_array($data) || empty($data['ok'])) {
+            $err = is_array($data) ? ($data['error'] ?? json_encode($data)) : $response->body();
+            throw new RuntimeException('Respon Webhook Google Drive tidak valid: ' . $err);
+        }
+
+        return $data;
+    }
+
+    /**
      * Memperoleh access token baru Google Drive API dari refresh token OAuth 2.0.
      */
     private function fetchGoogleAccessToken(): string
@@ -396,21 +471,21 @@ class GoogleDriveBackupService
     }
 
     /**
-     * Mengunggah file ZIP ke folder Google Drive menggunakan Resumable Upload API v3.
+     * Mengunggah file backup ke folder Google Drive menggunakan Resumable Upload API v3.
      *
      * @return array<string, mixed>
      */
-    private function uploadZipResumable(string $accessToken, string $zipPath, string $filename, string $folderId): array
+    private function uploadFileResumable(string $accessToken, string $filePath, string $filename, string $folderId, string $mimeType): array
     {
-        $fileSize = filesize($zipPath);
+        $fileSize = filesize($filePath);
         if ($fileSize === false || $fileSize === 0) {
-            throw new RuntimeException('File arsip backup kosong atau tidak ditemukan.');
+            throw new RuntimeException('File backup kosong atau tidak ditemukan.');
         }
 
         $initResponse = Http::withToken($accessToken)
             ->timeout(30)
             ->withHeaders([
-                'X-Upload-Content-Type'   => 'application/zip',
+                'X-Upload-Content-Type'   => $mimeType,
                 'X-Upload-Content-Length' => (string) $fileSize,
             ])
             ->post('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id,name,size,webViewLink', [
@@ -427,9 +502,9 @@ class GoogleDriveBackupService
             throw new RuntimeException('Google Drive tidak mengembalikan header Location untuk upload.');
         }
 
-        $stream = fopen($zipPath, 'rb');
+        $stream = fopen($filePath, 'rb');
         if ($stream === false) {
-            throw new RuntimeException("Tidak dapat membuka file arsip {$zipPath} untuk diunggah.");
+            throw new RuntimeException("Tidak dapat membuka file backup {$filePath} untuk diunggah.");
         }
 
         $psrStream = Utils::streamFor($stream);
@@ -440,7 +515,7 @@ class GoogleDriveBackupService
                 ->withHeaders([
                     'Content-Length' => (string) $fileSize,
                 ])
-                ->withBody($psrStream, 'application/zip')
+                ->withBody($psrStream, $mimeType)
                 ->put($uploadUrl);
         } finally {
             $psrStream->close();
@@ -517,7 +592,10 @@ class GoogleDriveBackupService
      */
     private function pruneLocalBackups(string $backupDir, int $keepCount, string $protectedPath = ''): int
     {
-        $files = glob($backupDir . DIRECTORY_SEPARATOR . self::BACKUP_PREFIX . '*.zip') ?: [];
+        $files = array_merge(
+            glob($backupDir . DIRECTORY_SEPARATOR . self::BACKUP_PREFIX . '*.sql') ?: [],
+            glob($backupDir . DIRECTORY_SEPARATOR . self::BACKUP_PREFIX . '*.zip') ?: []
+        );
         if (count($files) <= $keepCount) {
             return 0;
         }

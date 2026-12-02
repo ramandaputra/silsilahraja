@@ -8,7 +8,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
-use ZipArchive;
 
 class BackupCommandTest extends TestCase
 {
@@ -21,7 +20,11 @@ class BackupCommandTest extends TestCase
         parent::setUp();
 
         $this->tempBackupDir = storage_path('framework/testing/backups_' . uniqid());
-        config(['backup.local_path' => $this->tempBackupDir]);
+        config([
+            'backup.local_path'      => $this->tempBackupDir,
+            'backup.mode'            => 'overwrite',
+            'backup.include_storage' => false,
+        ]);
     }
 
     protected function tearDown(): void
@@ -45,7 +48,7 @@ class BackupCommandTest extends TestCase
         $this->assertSame('Asia/Jakarta', $backupEvent->timezone);
     }
 
-    public function test_local_backup_creates_valid_zip_archive_and_logs_activity(): void
+    public function test_local_backup_creates_single_sql_file_and_logs_activity(): void
     {
         File::ensureDirectoryExists($this->tempBackupDir);
         file_put_contents($this->tempBackupDir . DIRECTORY_SEPARATOR . 'backup-silsilahraja-old.zip', 'dummy');
@@ -53,16 +56,11 @@ class BackupCommandTest extends TestCase
         $this->artisan('backup:gdrive --local-only')
             ->assertSuccessful();
 
-        $zipFiles = glob($this->tempBackupDir . DIRECTORY_SEPARATOR . 'backup-silsilahraja-*.zip') ?: [];
-        $this->assertCount(1, $zipFiles);
-        $this->assertSame('backup-silsilahraja-latest.zip', basename($zipFiles[0]));
+        $allFiles = glob($this->tempBackupDir . DIRECTORY_SEPARATOR . 'backup-silsilahraja-*') ?: [];
+        $this->assertCount(1, $allFiles);
+        $this->assertSame('backup-silsilahraja-latest.sql', basename($allFiles[0]));
 
-        $zip = new ZipArchive();
-        $this->assertTrue($zip->open($zipFiles[0]) === true);
-        $this->assertNotFalse($zip->locateName('database.sql'));
-        $sqlContent = $zip->getFromName('database.sql');
-        $zip->close();
-
+        $sqlContent = file_get_contents($allFiles[0]);
         $this->assertIsString($sqlContent);
         $this->assertStringContainsString('activity_logs', $sqlContent);
 
@@ -71,10 +69,40 @@ class BackupCommandTest extends TestCase
         $this->assertSame('BACKUP', $log->action);
     }
 
-    public function test_backup_uploads_to_google_drive_and_overwrites_old_files(): void
+    public function test_backup_uploads_sql_via_google_apps_script_webhook(): void
     {
         config([
-            'backup.mode'                       => 'overwrite',
+            'backup.google_drive.webhook_url'    => 'https://script.google.com/macros/s/test-script/exec',
+            'backup.google_drive.webhook_secret' => 'rahasia-123',
+            'backup.google_drive.folder_id'      => '12tFAlJGKSOZRtkaIU7jbwP6SSgrM__cE',
+        ]);
+
+        Http::fake([
+            'https://script.google.com/macros/s/test-script/exec' => Http::response([
+                'ok'          => true,
+                'id'          => 'drive-sql-id-1',
+                'overwritten' => 1,
+            ], 200),
+        ]);
+
+        $this->artisan('backup:gdrive')
+            ->assertSuccessful();
+
+        Http::assertSent(function ($request) {
+            return $request->url() === 'https://script.google.com/macros/s/test-script/exec'
+                && $request['secret'] === 'rahasia-123'
+                && $request['folder_id'] === '12tFAlJGKSOZRtkaIU7jbwP6SSgrM__cE'
+                && $request['filename'] === 'backup-silsilahraja-latest.sql'
+                && $request['overwrite'] === true
+                && $request['is_base64'] === false
+                && str_contains((string) $request['sql'], 'activity_logs');
+        });
+    }
+
+    public function test_backup_uploads_sql_via_oauth_and_overwrites_old_files(): void
+    {
+        config([
+            'backup.google_drive.webhook_url'   => null,
             'backup.google_drive.client_id'     => 'test-client-id',
             'backup.google_drive.client_secret' => 'test-client-secret',
             'backup.google_drive.refresh_token' => 'test-refresh-token',
@@ -94,13 +122,13 @@ class BackupCommandTest extends TestCase
             ),
             'https://upload.example.test/resumable-session-1' => Http::response([
                 'id'          => 'new-file-id-2',
-                'name'        => 'backup-silsilahraja-latest.zip',
+                'name'        => 'backup-silsilahraja-latest.sql',
                 'webViewLink' => 'https://drive.google.com/file/d/new-file-id-2/view',
             ], 200),
             'https://www.googleapis.com/drive/v3/files?*' => Http::response([
                 'files' => [
-                    ['id' => 'new-file-id-2', 'name' => 'backup-silsilahraja-latest.zip'],
-                    ['id' => 'old-backup-1', 'name' => 'backup-silsilahraja-latest.zip'],
+                    ['id' => 'new-file-id-2', 'name' => 'backup-silsilahraja-latest.sql'],
+                    ['id' => 'old-backup-1', 'name' => 'backup-silsilahraja-latest.sql'],
                 ],
             ], 200),
             'https://www.googleapis.com/drive/v3/files/old-backup-1*' => Http::response([], 204),
@@ -114,7 +142,7 @@ class BackupCommandTest extends TestCase
         $log = ActivityLog::where('module', 'Backup Data')->latest('id')->first();
         $this->assertNotNull($log);
         $this->assertSame('BACKUP', $log->action);
-        $this->assertStringContainsString('backup-silsilahraja-latest.zip', $log->description);
+        $this->assertStringContainsString('backup-silsilahraja-latest.sql', $log->description);
         $this->assertStringContainsString('mode overwrite: 1 versi lama diganti', $log->description);
     }
 }
