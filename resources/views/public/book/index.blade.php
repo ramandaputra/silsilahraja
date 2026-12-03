@@ -217,6 +217,9 @@
             background: #ffffff;
             flex-shrink: 0;
         }
+        .pdf-sheet-viewport.is-ebook-hidden {
+            display: none;
+        }
         .pdf-sheet {
             width: 1122px;
             height: 793px;
@@ -260,6 +263,7 @@
                 margin: 0 !important;
             }
             .pdf-sheet-viewport {
+                display: block !important;
                 width: 100% !important;
                 height: 100vh !important;
                 box-shadow: none !important;
@@ -270,6 +274,9 @@
                 page-break-inside: avoid !important;
                 break-after: page !important;
                 page-break-after: always !important;
+            }
+            .pdf-sheet-viewport.is-ebook-hidden {
+                display: block !important;
             }
             .pdf-sheet-viewport:last-child {
                 break-after: auto !important;
@@ -324,8 +331,19 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
+            <!-- Navigasi Halaman E-Book (< Hal X / N >) -->
+            <div class="flex items-center bg-surface-container-low border border-outline-variant rounded-lg p-0.5 shrink-0">
+                <button type="button" id="ebook-prev-top" onclick="prevBookSheet()" class="w-8 h-8 flex items-center justify-center text-primary hover:bg-white rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer" title="Halaman Sebelumnya" aria-label="Halaman Sebelumnya">
+                    <i class="bi bi-chevron-left text-xs leading-none"></i>
+                </button>
+                <span id="ebook-page-top" class="px-2 text-xs font-mono font-bold text-primary whitespace-nowrap select-none">1 / {{ $totalSheets }}</span>
+                <button type="button" id="ebook-next-top" onclick="nextBookSheet()" class="w-8 h-8 flex items-center justify-center text-primary hover:bg-white rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer" title="Halaman Berikutnya" aria-label="Halaman Berikutnya">
+                    <i class="bi bi-chevron-right text-xs leading-none"></i>
+                </button>
+            </div>
+
             <!-- Lompat Halaman -->
-            <div class="flex-1 sm:flex-initial min-w-[180px]">
+            <div class="flex-1 sm:flex-initial min-w-[170px]">
                 <label for="book-sheet-select" class="sr-only">Pilih Halaman</label>
                 <select id="book-sheet-select" onchange="jumpToBookSheet(Number(this.value))" class="w-full px-3 py-2 min-h-[38px] bg-surface-container-low border border-outline-variant rounded-lg text-xs font-semibold text-primary focus:ring-2 focus:ring-secondary focus:border-secondary cursor-pointer">
                     @foreach($sheets as $sheet)
@@ -387,12 +405,12 @@
                             </h2>
                             <div class="flex flex-wrap items-center gap-x-3 text-[9px] text-gray-600 font-mono mt-0.5">
                                 @if(!empty($sheet['from_sheet']))
-                                    <span class="font-bold text-primary">
+                                    <button type="button" onclick="jumpToBookSheet({{ $sheet['from_sheet'] }})" class="font-bold text-secondary hover:underline cursor-pointer">
                                         Lanjutan dari Halaman {{ $sheet['from_sheet'] }}
-                                        @if($sheet['root']->nasab)
-                                            &bull; {{ $sheet['root']->nasab }}
-                                        @endif
-                                    </span>
+                                    </button>
+                                    @if($sheet['root']->nasab)
+                                        <span class="font-semibold text-gray-700">&bull; {{ $sheet['root']->nasab }}</span>
+                                    @endif
                                 @else
                                     <span>Leluhur Utama</span>
                                 @endif
@@ -456,6 +474,25 @@
             </div>
         @endforelse
     </div>
+
+    @if($totalSheets > 1)
+    <!-- Kontrol Halaman Bawah ala E-Book Reader -->
+    <div class="pb-10 px-4 flex items-center justify-center gap-3 no-print">
+        <button type="button" id="ebook-prev-bottom" onclick="prevBookSheet()" class="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-lg border border-outline-variant bg-white text-primary text-xs font-bold hover:bg-surface-container-low disabled:opacity-40 disabled:cursor-not-allowed shadow-xs transition-all cursor-pointer">
+            <i class="bi bi-chevron-left text-xs leading-none"></i>
+            <span>Sebelumnya</span>
+        </button>
+
+        <span id="ebook-page-bottom" class="px-3.5 py-2 rounded-lg bg-white border border-outline-variant text-xs font-mono font-bold text-primary shadow-xs select-none">
+            Halaman 1 dari {{ $totalSheets }}
+        </span>
+
+        <button type="button" id="ebook-next-bottom" onclick="nextBookSheet()" class="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-lg border border-primary bg-primary text-white text-xs font-bold hover:bg-secondary hover:border-secondary disabled:opacity-40 disabled:cursor-not-allowed shadow-xs transition-all cursor-pointer">
+            <span>Berikutnya</span>
+            <i class="bi bi-chevron-right text-xs leading-none"></i>
+        </button>
+    </div>
+    @endif
 </main>
 
 <script>
@@ -467,7 +504,9 @@
     const COMPACT_BRANCH_GAP = 36;
     const COMPACT_SINGLE_GAP = 22;
 
+    const TOTAL_SHEETS = {{ $totalSheets }};
     const BOOK_SEARCH_INDEX = @json($searchIndex);
+    let activeSheetNumber = 1;
     let userZoomOverride = null;
 
     function resetCompactTree(tree) {
@@ -736,10 +775,36 @@
         tree.style.transformOrigin = 'top center';
     }
 
+    function showActiveSheetOnly() {
+        document.querySelectorAll('.pdf-sheet-viewport').forEach((vp) => {
+            const num = Number(vp.getAttribute('data-sheet-number'));
+            vp.classList.toggle('is-ebook-hidden', num !== activeSheetNumber);
+        });
+
+        const select = document.getElementById('book-sheet-select');
+        if (select) select.value = String(activeSheetNumber);
+
+        const topLabel = document.getElementById('ebook-page-top');
+        if (topLabel) topLabel.textContent = `${activeSheetNumber} / ${TOTAL_SHEETS}`;
+
+        const bottomLabel = document.getElementById('ebook-page-bottom');
+        if (bottomLabel) bottomLabel.textContent = `Halaman ${activeSheetNumber} dari ${TOTAL_SHEETS}`;
+
+        ['ebook-prev-top', 'ebook-prev-bottom'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.disabled = activeSheetNumber <= 1;
+        });
+        ['ebook-next-top', 'ebook-next-bottom'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.disabled = activeSheetNumber >= TOTAL_SHEETS;
+        });
+    }
+
     function layoutAllSheets() {
-        // Susun pada skala preview 1.0 terlebih dahulu agar dimensi natural akurat
+        // Buka semua lembar sesaat dalam 1 frame agar dimensi SVG dapat diukur akurat
         const viewports = document.querySelectorAll('.pdf-sheet-viewport');
         viewports.forEach((vp) => {
+            vp.classList.remove('is-ebook-hidden');
             const sheet = vp.querySelector('.pdf-sheet');
             if (sheet) sheet.style.transform = '';
             vp.style.width = SHEET_WIDTH + 'px';
@@ -750,6 +815,7 @@
             layoutSheetTree(tree);
         });
 
+        showActiveSheetOnly();
         applyPdfPreviewZoom();
     }
 
@@ -795,30 +861,48 @@
     }
 
     function jumpToBookSheet(sheetNum, highlightName = null) {
-        const target = document.getElementById('sheet-' + sheetNum);
-        const select = document.getElementById('book-sheet-select');
-        if (select) select.value = String(sheetNum);
+        if (TOTAL_SHEETS < 1) return;
+        activeSheetNumber = Math.max(1, Math.min(TOTAL_SHEETS, Number(sheetNum) || 1));
 
         document.querySelectorAll('.trah-person-box.is-search-match').forEach((el) => {
             el.classList.remove('is-search-match');
         });
 
-        if (target) {
-            const topOffset = 130;
-            const y = target.getBoundingClientRect().top + window.scrollY - topOffset;
-            window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        showActiveSheetOnly();
+        applyPdfPreviewZoom();
 
-            if (highlightName) {
-                const needle = highlightName.toUpperCase();
-                target.querySelectorAll('.trah-person-box').forEach((box) => {
-                    const nameEl = box.querySelector('.trah-name');
-                    if (nameEl && nameEl.textContent.trim().toUpperCase() === needle) {
-                        box.classList.add('is-search-match');
-                    }
-                });
-            }
+        const target = document.getElementById('sheet-' + activeSheetNumber);
+        if (target && highlightName) {
+            const needle = highlightName.toUpperCase();
+            target.querySelectorAll('.trah-person-box').forEach((box) => {
+                const nameEl = box.querySelector('.trah-name');
+                if (nameEl && nameEl.textContent.trim().toUpperCase() === needle) {
+                    box.classList.add('is-search-match');
+                }
+            });
+        }
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function prevBookSheet() {
+        if (activeSheetNumber > 1) {
+            jumpToBookSheet(activeSheetNumber - 1);
         }
     }
+
+    function nextBookSheet() {
+        if (activeSheetNumber < TOTAL_SHEETS) {
+            jumpToBookSheet(activeSheetNumber + 1);
+        }
+    }
+
+    document.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (e.key === 'ArrowLeft') prevBookSheet();
+        if (e.key === 'ArrowRight') nextBookSheet();
+    });
 
     // Pencarian cepat tokoh ke halaman PDF
     (function setupSearch() {
