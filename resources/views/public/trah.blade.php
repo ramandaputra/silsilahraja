@@ -474,9 +474,6 @@
             
             <!-- Header Judul Silsilah Zuriat (Format Tradisional) -->
             <div class="text-center sm:text-left border-b border-gray-200 pb-3 sm:pb-4 mb-4 sm:mb-6 print:pb-1.5 print:mb-2 print:border-b-gray-400">
-                <div class="no-print print:hidden text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">
-                    Bagan Silsilah Keturunan Diraja &bull; Garis Nasab Menuju Leluhur Puncak: {{ $rootAncestor->nama_lengkap }}
-                </div>
                 <h2 class="text-lg sm:text-xl md:text-2xl print:text-base font-extrabold tracking-wide uppercase text-gray-900 font-serif leading-tight">
                     ZURIAT {{ $person->nama_lengkap }}
                     @if(!empty($person->nama_pasangan))
