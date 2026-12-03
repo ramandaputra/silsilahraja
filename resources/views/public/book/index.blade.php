@@ -270,24 +270,20 @@
             display: none;
         }
 
-        /* Ukuran Font Khusus Persiapan & Tampilan Cetak Bagan (14px) */
+        /* Ukuran Font Khusus Persiapan & Tampilan Cetak Bagan (Semua 14px) */
+        body.is-printing-tree .trah-sheet-tree,
+        body.is-printing-tree .trah-sheet-tree *,
+        body.is-printing-tree .trah-sheet-tree .trah-name,
+        body.is-printing-tree .trah-sheet-tree .trah-gelar,
+        body.is-printing-tree .trah-sheet-tree .trah-spouse,
+        body.is-printing-tree .trah-sheet-tree .trah-nasab,
+        body.is-printing-tree .trah-sheet-tree .trah-continuation,
+        body.is-printing-tree .trah-sheet-tree .trah-person-box i {
+            font-size: 14px !important;
+        }
         body.is-printing-tree .trah-sheet-tree .trah-person-box {
             padding: 3.5px 9px;
             line-height: 1.35;
-        }
-        body.is-printing-tree .trah-sheet-tree .trah-name {
-            font-size: 14px !important;
-        }
-        body.is-printing-tree .trah-sheet-tree .trah-gelar,
-        body.is-printing-tree .trah-sheet-tree .trah-spouse {
-            font-size: 12px !important;
-        }
-        body.is-printing-tree .trah-sheet-tree .trah-nasab,
-        body.is-printing-tree .trah-sheet-tree .trah-continuation {
-            font-size: 11px !important;
-        }
-        body.is-printing-tree .trah-sheet-tree .trah-person-box i {
-            font-size: 14px !important;
         }
 
         /* GAYA KHUSUS CETAK MULTI-HALAMAN A4 LANDSCAPE (IDENTIK DENGAN HALAMAN TRAH) */
@@ -363,7 +359,13 @@
                 white-space: nowrap !important;
             }
 
-            /* Ukuran tipografi cetak 14px & pertajam kontras cetak */
+            /* Ukuran tipografi cetak seragam 14px & pertajam kontras cetak */
+            .trah-main-card,
+            .trah-main-card *,
+            .trah-sheet-tree,
+            .trah-sheet-tree * {
+                font-size: 14px !important;
+            }
             .trah-sheet-tree .trah-person-box {
                 padding: 3.5px 9px !important;
                 line-height: 1.35 !important;
@@ -380,12 +382,12 @@
             }
             .trah-sheet-tree .trah-gelar,
             .trah-sheet-tree .trah-spouse {
-                font-size: 12px !important;
+                font-size: 14px !important;
                 color: #111111 !important;
             }
             .trah-sheet-tree .trah-nasab,
             .trah-sheet-tree .trah-continuation {
-                font-size: 11px !important;
+                font-size: 14px !important;
                 color: #222222 !important;
                 text-decoration: none !important;
             }
@@ -464,13 +466,13 @@
                     <!-- Header Judul Silsilah Zuriat (Format Persis Halaman Trah) -->
                     <div class="text-center sm:text-left border-b border-gray-200 pb-3 sm:pb-4 mb-4 sm:mb-6 print:pb-1.5 print:mb-2 print:border-b-gray-400 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                         <div>
-                            <h2 class="text-lg sm:text-xl md:text-2xl print:text-base font-extrabold tracking-wide uppercase text-gray-900 font-serif leading-tight">
+                            <h2 class="text-lg sm:text-xl md:text-2xl print:text-[14px] font-extrabold tracking-wide uppercase text-gray-900 font-serif leading-tight">
                                 ZURIAT {{ strtoupper($sheet['root']->nama_lengkap) }}
                                 @if(!empty($sheet['root']->nama_pasangan))
                                     DAN {{ strtoupper(explode(',', $sheet['root']->nama_pasangan)[0]) }}
                                 @endif
                             </h2>
-                            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-2 text-[10px] print:text-[8px] text-gray-500 mt-0.5 font-mono">
+                            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-2 text-[10px] print:text-[14px] text-gray-500 mt-0.5 font-mono">
                                 @if(!empty($sheet['from_sheet']))
                                     <button type="button" onclick="jumpToBookSheet({{ $sheet['from_sheet'] }})" class="font-bold text-secondary print:text-gray-700 hover:underline cursor-pointer">
                                         Lanjutan dari Hal. {{ $sheet['from_sheet'] }}
@@ -480,7 +482,7 @@
                                 <span class="hidden print:inline">Dicetak pada: {{ \Carbon\Carbon::now()->translatedFormat('d F Y, H:i') }} WIB</span>
                             </div>
                         </div>
-                        <div class="text-[11px] print:text-[8.5px] font-mono font-bold text-gray-500 shrink-0">
+                        <div class="text-[11px] print:text-[14px] font-mono font-bold text-gray-500 shrink-0">
                             Halaman {{ $sheet['number'] }} / {{ $totalSheets }}
                         </div>
                     </div>
@@ -501,13 +503,13 @@
                     </div>
 
                     <!-- Catatan & Sumber (Format Buku Silsilah Sejajar) -->
-                    <div class="mt-12 pt-4 print:mt-2 print:pt-1.5 border-t border-gray-300 print:border-t-gray-400 text-left font-mono text-xs print:text-[8px] text-gray-700 grid grid-cols-[max-content_auto_1fr] items-baseline gap-x-1.5 gap-y-1 print:gap-y-0.5">
+                    <div class="mt-12 pt-4 print:mt-2 print:pt-1.5 border-t border-gray-300 print:border-t-gray-400 text-left font-mono text-xs print:text-[14px] print:leading-snug text-gray-700 grid grid-cols-[max-content_auto_1fr] items-baseline gap-x-1.5 gap-y-1 print:gap-y-0.5">
                         <strong class="whitespace-nowrap">CATATAN</strong>
                         <strong class="px-0.5">:</strong>
                         <div class="flex flex-wrap items-center gap-x-4 gap-y-1 print:gap-x-3 print:gap-y-0.5 min-w-0">
-                            <div class="inline-flex items-center gap-1"><i class="bi bi-gender-male text-black text-sm print:text-[8.5px]"></i> LAKI-LAKI</div>
-                            <div class="inline-flex items-center gap-1"><i class="bi bi-gender-female text-black text-sm print:text-[8.5px]"></i> PEREMPUAN</div>
-                            <div class="inline-flex items-center gap-1"><i class="bi bi-link-45deg text-sm print:text-[8.5px]"></i> MENIKAH / KAWIN DENGAN</div>
+                            <div class="inline-flex items-center gap-1"><i class="bi bi-gender-male text-black text-sm print:text-[14px]"></i> LAKI-LAKI</div>
+                            <div class="inline-flex items-center gap-1"><i class="bi bi-gender-female text-black text-sm print:text-[14px]"></i> PEREMPUAN</div>
+                            <div class="inline-flex items-center gap-1"><i class="bi bi-link-45deg text-sm print:text-[14px]"></i> MENIKAH / KAWIN DENGAN</div>
                         </div>
 
                         <strong class="whitespace-nowrap">LELUHUR PUNCAK</strong>
@@ -734,10 +736,10 @@
                 const treeWidth = tree.scrollWidth || tree.offsetWidth;
                 const treeHeight = tree.scrollHeight || tree.offsetHeight;
                 const printableWidth = 1060;
-                const printableHeight = 645;
+                const printableHeight = 605;
 
                 let scale = Math.min(printableWidth / treeWidth, printableHeight / treeHeight);
-                scale = Math.min(scale, 1.50);
+                scale = Math.min(scale, 1.00);
                 scale = Math.floor(scale * 100) / 100;
 
                 tree.style.transform = `scale(${scale})`;
