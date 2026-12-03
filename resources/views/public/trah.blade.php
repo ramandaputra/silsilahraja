@@ -503,15 +503,22 @@
             </div>
 
             <!-- Catatan & Sumber (Format Buku Silsilah) -->
-            <div class="mt-12 pt-4 print:mt-2 print:pt-1.5 border-t border-gray-300 print:border-t-gray-400 text-left font-mono text-xs print:text-[8px] text-gray-700 space-y-1 print:space-y-0.5">
-                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 print:gap-x-3 print:gap-y-0.5">
-                    <div><strong>CATATAN :</strong></div>
+            <div class="mt-12 pt-4 print:mt-2 print:pt-1.5 border-t border-gray-300 print:border-t-gray-400 text-left font-mono text-xs print:text-[8px] text-gray-700 grid grid-cols-[max-content_auto_1fr] items-baseline gap-x-1.5 gap-y-1 print:gap-y-0.5">
+                <strong class="whitespace-nowrap">CATATAN</strong>
+                <strong class="px-0.5">:</strong>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 print:gap-x-3 print:gap-y-0.5 min-w-0">
                     <div class="inline-flex items-center gap-1"><i class="bi bi-gender-male text-black text-sm print:text-[8.5px]"></i> LAKI-LAKI</div>
                     <div class="inline-flex items-center gap-1"><i class="bi bi-gender-female text-black text-sm print:text-[8.5px]"></i> PEREMPUAN</div>
                     <div class="inline-flex items-center gap-1"><i class="bi bi-link-45deg text-sm print:text-[8.5px]"></i> MENIKAH / KAWIN DENGAN</div>
                 </div>
-                <div><strong>LELUHUR PUNCAK :</strong> {{ strtoupper($rootAncestor->nama_lengkap) }}{{ !empty($rootAncestor->gelar_pembeda) ? ' ('.strtoupper($rootAncestor->gelar_pembeda).')' : '' }}</div>
-                <div><strong>SUMBER  :</strong> Silsilah Keturunan Kesultanan Riau-Lingga</div>
+
+                <strong class="whitespace-nowrap">LELUHUR PUNCAK</strong>
+                <strong class="px-0.5">:</strong>
+                <div class="min-w-0">{{ strtoupper($rootAncestor->nama_lengkap) }}{{ !empty($rootAncestor->gelar_pembeda) ? ' ('.strtoupper($rootAncestor->gelar_pembeda).')' : '' }}</div>
+
+                <strong class="whitespace-nowrap">SUMBER</strong>
+                <strong class="px-0.5">:</strong>
+                <div class="min-w-0">Silsilah Keturunan Kesultanan Riau-Lingga</div>
             </div>
 
         </div>
