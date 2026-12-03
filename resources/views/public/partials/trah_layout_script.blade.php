@@ -69,19 +69,19 @@
         return node;
     }
 
-    function assignLocalY(node, y) {
+    function assignLocalY(node, y, gaps) {
         node.y = y;
         if (node.children.length === 1) {
-            assignLocalY(node.children[0], node.y + node.h + COMPACT_SINGLE_GAP);
+            assignLocalY(node.children[0], node.y + node.h + gaps.singleGap, gaps);
         } else if (node.children.length > 1) {
-            const childY = node.y + node.h + COMPACT_BRANCH_GAP;
+            const childY = node.y + node.h + gaps.branchGap;
             for (const c of node.children) {
-                assignLocalY(c, childY);
+                assignLocalY(c, childY, gaps);
             }
         }
     }
 
-    function packSubtree2D(node) {
+    function packSubtree2D(node, gaps) {
         const selfRect = {
             y1: node.y,
             y2: node.y + node.h,
@@ -97,7 +97,7 @@
         if (node.children.length === 1) {
             const child = node.children[0];
             child.relX = 0;
-            const childRects = packSubtree2D(child);
+            const childRects = packSubtree2D(child, gaps);
             const stemRect = {
                 y1: node.y + node.h,
                 y2: child.y,
@@ -112,7 +112,7 @@
         const mergedRects = [];
 
         node.children.forEach((child, index) => {
-            const rawChildRects = packSubtree2D(child);
+            const rawChildRects = packSubtree2D(child, gaps);
 
             if (index === 0) {
                 child.relX = 0;
@@ -126,7 +126,7 @@
             for (const rA of mergedRects) {
                 for (const rB of rawChildRects) {
                     if (rA.y1 < rB.y2 + 6 && rB.y1 < rA.y2 + 6) {
-                        const minGap = (rA.isBox && rB.isBox) ? COMPACT_SIBLING_GAP : 12;
+                        const minGap = (rA.isBox && rB.isBox) ? gaps.siblingGap : Math.min(12, gaps.siblingGap);
                         const candidate = rA.right + minGap - rB.left;
                         if (candidate > shift) shift = candidate;
                     }
@@ -135,7 +135,7 @@
 
             if (!Number.isFinite(shift)) {
                 const prev = placed[index - 1].node;
-                shift = prev.relX + prev.w / 2 + COMPACT_SIBLING_GAP + child.w / 2;
+                shift = prev.relX + prev.w / 2 + gaps.siblingGap + child.w / 2;
             }
 
             child.relX = shift;
@@ -143,14 +143,14 @@
             // Ratakan jarak saudara daun di baris yang sama jika terdorong cabang bertingkat
             const prevNode = placed[index - 1].node;
             const topGap = (child.relX - child.w / 2) - (prevNode.relX + prevNode.w / 2);
-            if (topGap > COMPACT_SIBLING_GAP + 0.5) {
+            if (topGap > gaps.siblingGap + 0.5) {
                 let anchor = index - 1;
                 while (anchor > 0 && placed[anchor].node.children.length === 0) {
                     anchor--;
                 }
                 const steps = index - anchor;
                 if (steps > 1) {
-                    const extra = topGap - COMPACT_SIBLING_GAP;
+                    const extra = topGap - gaps.siblingGap;
                     for (let s = 1; s < steps; s++) {
                         const midItem = placed[anchor + s];
                         if (midItem.node.children.length === 0) {
@@ -186,7 +186,7 @@
             r.right -= mid;
         }
 
-        const barY = node.y + node.h + (COMPACT_BRANCH_GAP / 2);
+        const barY = node.y + node.h + (gaps.branchGap / 2);
         const connectorRects = [
             { y1: node.y + node.h, y2: barY, left: -6, right: 6, isBox: false },
             { y1: barY - 4, y2: barY + 4, left: firstRelX - mid, right: lastRelX - mid, isBox: false },
@@ -221,8 +221,14 @@
         return line;
     }
 
-    function layoutCompactTreeOnElement(tree) {
+    function layoutCompactTreeOnElement(tree, gapOptions = null) {
         if (!tree) return;
+
+        const gaps = {
+            siblingGap: gapOptions?.siblingGap ?? COMPACT_SIBLING_GAP,
+            branchGap: gapOptions?.branchGap ?? COMPACT_BRANCH_GAP,
+            singleGap: gapOptions?.singleGap ?? COMPACT_SINGLE_GAP,
+        };
 
         const savedZoom = tree.style.zoom;
         const savedTransform = tree.style.transform;
@@ -237,8 +243,8 @@
         const rootModel = buildTreeModel(rootWrapper, 0);
         if (!rootModel) return;
 
-        assignLocalY(rootModel, 0);
-        packSubtree2D(rootModel);
+        assignLocalY(rootModel, 0, gaps);
+        packSubtree2D(rootModel, gaps);
 
         const allNodes = [];
         flattenTreeNodes(rootModel, 0, allNodes);
@@ -284,7 +290,7 @@
                 const c = n.children[0];
                 svg.appendChild(createSvgLine(px, pyBottom, c.centerX + shiftX, c.y));
             } else {
-                const barY = n.y + n.h + (COMPACT_BRANCH_GAP / 2);
+                const barY = n.y + n.h + (gaps.branchGap / 2);
                 const firstX = n.children[0].centerX + shiftX;
                 const lastX = n.children[n.children.length - 1].centerX + shiftX;
 

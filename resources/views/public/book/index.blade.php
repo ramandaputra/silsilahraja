@@ -270,7 +270,30 @@
             display: none;
         }
 
-        /* Ukuran Font Khusus Persiapan & Tampilan Cetak Bagan (Semua 14px) */
+        /* Ukuran Font Khusus Persiapan & Tampilan Cetak Bagan (Dimaksimalkan Otomatis per Lembar) */
+        body.is-printing-tree .trah-main-card {
+            padding: 0 !important;
+            border: none !important;
+            box-shadow: none !important;
+        }
+        body.is-printing-tree .book-sheet-header {
+            padding: 0 0 4px 0 !important;
+            margin: 0 0 4px 0 !important;
+        }
+        body.is-printing-tree .book-print-timestamp {
+            display: inline !important;
+        }
+        body.is-printing-tree .book-sheet-footer {
+            padding: 4px 0 0 0 !important;
+            margin: 4px 0 0 0 !important;
+            row-gap: 1px !important;
+        }
+        body.is-printing-tree .book-sheet-header *,
+        body.is-printing-tree .book-sheet-footer,
+        body.is-printing-tree .book-sheet-footer * {
+            font-size: 14px !important;
+            line-height: 1.2 !important;
+        }
         body.is-printing-tree .trah-sheet-tree,
         body.is-printing-tree .trah-sheet-tree *,
         body.is-printing-tree .trah-sheet-tree .trah-name,
@@ -279,18 +302,34 @@
         body.is-printing-tree .trah-sheet-tree .trah-nasab,
         body.is-printing-tree .trah-sheet-tree .trah-continuation,
         body.is-printing-tree .trah-sheet-tree .trah-person-box i {
-            font-size: 14px !important;
+            font-size: var(--book-print-font-size, 14px) !important;
         }
         body.is-printing-tree .trah-sheet-tree .trah-person-box {
-            padding: 3.5px 9px;
-            line-height: 1.35;
+            padding: 0.12em 0.28em !important;
+            line-height: 1.15 !important;
+        }
+        body.is-printing-tree .trah-sheet-tree .trah-person-box > div {
+            gap: 0.25em !important;
+        }
+        body.is-printing-tree .trah-sheet-tree .trah-person-box > div + div {
+            margin-top: 0.08em !important;
+        }
+        body.is-printing-tree .trah-sheet-tree .trah-person-box > div > span:first-child {
+            width: 1em !important;
+            min-width: 1em !important;
+        }
+        body.is-printing-tree .trah-sheet-tree .trah-leaf-stack {
+            gap: 0.14em !important;
+        }
+        body.is-printing-tree .trah-sheet-tree .trah-svg-line {
+            stroke-width: var(--book-print-stroke-width, 1.5);
         }
 
         /* GAYA KHUSUS CETAK MULTI-HALAMAN A4 LANDSCAPE (IDENTIK DENGAN HALAMAN TRAH) */
         @media print {
             @page {
                 size: A4 landscape;
-                margin: 4mm 5mm;
+                margin: 3.5mm 4mm;
             }
 
             nav,
@@ -359,44 +398,71 @@
                 white-space: nowrap !important;
             }
 
-            /* Ukuran tipografi cetak seragam 14px & pertajam kontras cetak */
-            .trah-main-card,
-            .trah-main-card *,
-            .trah-sheet-tree,
-            .trah-sheet-tree * {
+            /* Header & footer cetak tetap rapi 14px agar area pohon maksimal */
+            .book-sheet-header {
+                padding: 0 0 4px 0 !important;
+                margin: 0 0 4px 0 !important;
+            }
+            .book-sheet-footer {
+                padding: 4px 0 0 0 !important;
+                margin: 4px 0 0 0 !important;
+                row-gap: 1px !important;
+            }
+            .book-sheet-header *,
+            .book-sheet-footer,
+            .book-sheet-footer * {
                 font-size: 14px !important;
+                line-height: 1.2 !important;
+            }
+
+            /* Ukuran tipografi bagan cetak dimaksimalkan per halaman & pertajam kontras cetak */
+            .trah-sheet-tree,
+            .trah-sheet-tree *,
+            .trah-sheet-tree .trah-person-box i {
+                font-size: var(--book-print-font-size, 14px) !important;
             }
             .trah-sheet-tree .trah-person-box {
-                padding: 3.5px 9px !important;
-                line-height: 1.35 !important;
+                padding: 0.12em 0.28em !important;
+                line-height: 1.15 !important;
+            }
+            .trah-sheet-tree .trah-person-box > div {
+                gap: 0.25em !important;
+            }
+            .trah-sheet-tree .trah-person-box > div + div {
+                margin-top: 0.08em !important;
+            }
+            .trah-sheet-tree .trah-person-box > div > span:first-child {
+                width: 1em !important;
+                min-width: 1em !important;
+            }
+            .trah-sheet-tree .trah-leaf-stack {
+                gap: 0.14em !important;
             }
             .trah-sheet-tree .trah-name {
-                font-size: 14px !important;
+                font-size: var(--book-print-font-size, 14px) !important;
                 color: #000000 !important;
                 -webkit-font-smoothing: antialiased !important;
             }
             .trah-sheet-tree .trah-person-box.active .trah-name {
-                font-size: 14px !important;
+                font-size: var(--book-print-font-size, 14px) !important;
                 font-weight: 900 !important;
                 color: #000000 !important;
             }
             .trah-sheet-tree .trah-gelar,
             .trah-sheet-tree .trah-spouse {
-                font-size: 14px !important;
+                font-size: var(--book-print-font-size, 14px) !important;
                 color: #111111 !important;
             }
             .trah-sheet-tree .trah-nasab,
             .trah-sheet-tree .trah-continuation {
-                font-size: 14px !important;
+                font-size: var(--book-print-font-size, 14px) !important;
                 color: #222222 !important;
                 text-decoration: none !important;
-            }
-            .trah-sheet-tree .trah-person-box i {
-                font-size: 14px !important;
             }
 
             .trah-svg-line {
                 stroke: #000000 !important;
+                stroke-width: var(--book-print-stroke-width, 1.5) !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
@@ -464,7 +530,7 @@
                      class="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm p-4 sm:p-6 md:p-8 trah-main-card">
 
                     <!-- Header Judul Silsilah Zuriat (Format Persis Halaman Trah) -->
-                    <div class="text-center sm:text-left border-b border-gray-200 pb-3 sm:pb-4 mb-4 sm:mb-6 print:pb-1.5 print:mb-2 print:border-b-gray-400 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                    <div class="book-sheet-header text-center sm:text-left border-b border-gray-200 pb-3 sm:pb-4 mb-4 sm:mb-6 print:pb-1 print:mb-1 print:border-b-gray-400 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                         <div>
                             <h2 class="text-lg sm:text-xl md:text-2xl print:text-[14px] font-extrabold tracking-wide uppercase text-gray-900 font-serif leading-tight">
                                 ZURIAT {{ strtoupper($sheet['root']->nama_lengkap) }}
@@ -479,7 +545,7 @@
                                     </button>
                                     <span>&bull;</span>
                                 @endif
-                                <span class="hidden print:inline">Dicetak pada: {{ \Carbon\Carbon::now()->translatedFormat('d F Y, H:i') }} WIB</span>
+                                <span class="book-print-timestamp hidden print:inline">Dicetak pada: {{ \Carbon\Carbon::now()->translatedFormat('d F Y, H:i') }} WIB</span>
                             </div>
                         </div>
                         <div class="text-[11px] print:text-[14px] font-mono font-bold text-gray-500 shrink-0">
@@ -503,7 +569,7 @@
                     </div>
 
                     <!-- Catatan & Sumber (Format Buku Silsilah Sejajar) -->
-                    <div class="mt-12 pt-4 print:mt-2 print:pt-1.5 border-t border-gray-300 print:border-t-gray-400 text-left font-mono text-xs print:text-[14px] print:leading-snug text-gray-700 grid grid-cols-[max-content_auto_1fr] items-baseline gap-x-1.5 gap-y-1 print:gap-y-0.5">
+                    <div class="book-sheet-footer mt-12 pt-4 print:mt-1 print:pt-1 border-t border-gray-300 print:border-t-gray-400 text-left font-mono text-xs print:text-[14px] print:leading-tight text-gray-700 grid grid-cols-[max-content_auto_1fr] items-baseline gap-x-1.5 gap-y-1 print:gap-y-0">
                         <strong class="whitespace-nowrap">CATATAN</strong>
                         <strong class="px-0.5">:</strong>
                         <div class="flex flex-wrap items-center gap-x-4 gap-y-1 print:gap-x-3 print:gap-y-0.5 min-w-0">
@@ -577,8 +643,8 @@
         let currentZoom = 1;
         let autoFitActive = true;
 
-        function layoutSheetTree(tree) {
-            layoutCompactTreeOnElement(tree);
+        function layoutSheetTree(tree, gapOptions = null) {
+            layoutCompactTreeOnElement(tree, gapOptions);
         }
 
         function getActiveSheetElements() {
@@ -713,9 +779,10 @@
         }
 
         function prepareBookPrintScale() {
+            if (document.body.classList.contains('is-printing-tree')) return;
             document.body.classList.add('is-printing-tree');
 
-            // Buka semua lembar agar dimensi font cetak 14px dan skala SVG tiap lembar dihitung presisi
+            // Cari ukuran huruf maksimal tiap lembar agar tulisan jelas & muat tepat 1 halaman A4 Landscape
             const cards = document.querySelectorAll('.trah-main-card');
             cards.forEach((card) => {
                 card.classList.remove('is-ebook-hidden');
@@ -723,32 +790,81 @@
                 const container = card.querySelector('.trah-container');
                 if (!tree) return;
 
+                card.style.width = '1084px';
                 tree.style.transform = '';
                 tree.style.transformOrigin = '';
                 if ('zoom' in tree.style) tree.style.zoom = '';
+                tree.style.removeProperty('--book-print-font-size');
+                tree.style.removeProperty('--book-print-stroke-width');
                 if (container) {
                     container.style.height = '';
                     container.style.overflow = '';
                 }
 
-                layoutSheetTree(tree);
+                const headerEl = card.querySelector('.book-sheet-header');
+                const footerEl = card.querySelector('.book-sheet-footer');
+                const headerH = headerEl ? Math.ceil(headerEl.getBoundingClientRect().height) : 44;
+                const footerH = footerEl ? Math.ceil(footerEl.getBoundingClientRect().height) : 64;
+                const printableWidth = 1076;
+                const printableHeight = Math.max(520, 748 - headerH - footerH - 10);
 
-                const treeWidth = tree.scrollWidth || tree.offsetWidth;
-                const treeHeight = tree.scrollHeight || tree.offsetHeight;
-                const printableWidth = 1060;
-                const printableHeight = 605;
+                const measureAtFont = (fontPx) => {
+                    tree.style.setProperty('--book-print-font-size', fontPx + 'px');
+                    const gaps = {
+                        siblingGap: Math.max(7, Math.round(fontPx * 0.68)),
+                        branchGap: Math.max(16, Math.round(fontPx * 1.35)),
+                        singleGap: Math.max(11, Math.round(fontPx * 0.88)),
+                    };
+                    layoutSheetTree(tree, gaps);
+                    const w = tree.scrollWidth || tree.offsetWidth;
+                    const h = tree.scrollHeight || tree.offsetHeight;
+                    return { w, h, fits: w <= printableWidth && h <= printableHeight };
+                };
 
-                let scale = Math.min(printableWidth / treeWidth, printableHeight / treeHeight);
+                let low = 11;
+                let high = 28;
+                let bestFont = low;
+
+                for (let i = 0; i < 10; i++) {
+                    const mid = Math.round(((low + high) / 2) * 4) / 4;
+                    const res = measureAtFont(mid);
+                    if (res.fits) {
+                        bestFont = mid;
+                        low = mid;
+                    } else {
+                        high = mid;
+                    }
+                    if (high - low < 0.25) break;
+                }
+
+                bestFont = Math.floor(bestFont * 4) / 4;
+                const finalMetrics = measureAtFont(bestFont);
+
+                let scale = Math.min(printableWidth / finalMetrics.w, printableHeight / finalMetrics.h);
                 scale = Math.min(scale, 1.00);
                 scale = Math.floor(scale * 100) / 100;
+                if (!Number.isFinite(scale) || scale <= 0) scale = 1;
 
-                tree.style.transform = `scale(${scale})`;
-                tree.style.transformOrigin = 'top center';
+                const strokePx = scale < 1 ? Math.max(1.4, Math.min(3.5, 1.35 / scale)) : 1.5;
+                tree.style.setProperty('--book-print-stroke-width', strokePx.toFixed(2));
 
-                if (container) {
-                    container.style.height = Math.ceil(treeHeight * scale) + 'px';
-                    container.style.overflow = 'hidden';
+                if (scale < 1) {
+                    tree.style.transform = `scale(${scale})`;
+                    tree.style.transformOrigin = 'top center';
+                    if (container) {
+                        container.style.height = Math.ceil(finalMetrics.h * scale) + 'px';
+                        container.style.overflow = 'hidden';
+                    }
+                } else {
+                    tree.style.transform = '';
+                    tree.style.transformOrigin = '';
+                    if (container) {
+                        container.style.height = Math.ceil(finalMetrics.h) + 'px';
+                        container.style.overflow = 'visible';
+                    }
                 }
+
+                card.style.width = '';
             });
         }
 
@@ -756,12 +872,15 @@
             document.body.classList.remove('is-printing-tree');
 
             document.querySelectorAll('.trah-main-card').forEach((card) => {
+                card.style.width = '';
                 const tree = card.querySelector('.trah-sheet-tree');
                 const container = card.querySelector('.trah-container');
                 if (tree) {
                     if ('zoom' in tree.style) tree.style.zoom = '';
                     tree.style.transform = '';
                     tree.style.transformOrigin = '';
+                    tree.style.removeProperty('--book-print-font-size');
+                    tree.style.removeProperty('--book-print-stroke-width');
                 }
                 if (container) {
                     container.style.height = '';
