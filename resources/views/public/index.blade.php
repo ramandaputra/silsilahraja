@@ -211,7 +211,7 @@
                         <span class="text-outline font-medium">
                             {{ $ru->created_at->diffForHumans() }}
                         </span>
-                        <a class="text-secondary font-bold inline-flex items-center gap-1 hover:underline py-1" href="{{ route('person.trah', $ru->id) }}">
+                        <a class="px-3 py-1.5 rounded-lg border border-secondary/30 bg-secondary/10 text-secondary font-bold inline-flex items-center gap-1.5 hover:bg-secondary hover:text-white hover:border-secondary active:scale-95 transition-all" href="{{ route('person.trah', $ru->id) }}">
                             <span>Lihat Pohon</span>
                             <i class="bi bi-chevron-right text-[12px] leading-none"></i>
                         </a>
