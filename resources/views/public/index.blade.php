@@ -203,7 +203,6 @@
                 @foreach($recentUpdates as $ru)
                 <div class="bento-card bg-white p-5 rounded-xl flex flex-col justify-between shadow-sm group">
                     <div class="space-y-2">
-                        <span class="bg-secondary/10 text-secondary text-[10px] tracking-wider uppercase font-bold px-2.5 py-1 rounded inline-block">Terverifikasi</span>
                         <h3 class="text-base sm:text-lg font-bold text-primary group-hover:text-secondary transition-colors line-clamp-1">{{ $ru->nama_lengkap }}</h3>
                         <p class="text-on-surface-variant text-xs sm:text-sm line-clamp-2">Status Pernikahan: {{ $ru->status_pernikahan ?? 'Belum Menikah' }}</p>
                     </div>
@@ -211,7 +210,7 @@
                         <span class="text-outline font-medium">
                             {{ $ru->created_at->diffForHumans() }}
                         </span>
-                        <a class="px-3 py-1.5 rounded-lg border border-secondary/30 bg-secondary/10 text-secondary font-bold inline-flex items-center gap-1.5 hover:bg-secondary hover:text-white hover:border-secondary active:scale-95 transition-all" href="{{ route('person.trah', $ru->id) }}">
+                        <a class="px-3 py-1.5 rounded-lg border border-primary bg-primary text-white font-bold inline-flex items-center gap-1.5 hover:bg-secondary hover:border-secondary active:scale-95 transition-all" href="{{ route('person.trah', $ru->id) }}">
                             <span>Lihat Pohon</span>
                             <i class="bi bi-chevron-right text-[12px] leading-none"></i>
                         </a>

@@ -336,7 +336,6 @@
                         <div class="relative z-10 text-center">
                             
                             <div class="inline-flex items-center gap-1.5 bg-secondary-fixed text-on-secondary-fixed text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-2">
-                                <span class="material-symbols-outlined text-sm">verified</span>
                                 <span>{{ $analysis['category'] ?? 'Analisis Silsilah' }}</span>
                             </div>
                             

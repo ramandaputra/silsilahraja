@@ -183,7 +183,6 @@
                                 {{ $person->gelar_pembeda }}
                             </span>
                         @endif
-                        <span class="material-symbols-outlined text-secondary-fixed-dim text-2xl sm:text-3xl" style="font-variation-settings: 'FILL' 1;" title="Terverifikasi">verified</span>
                     </div>
                     @if($person->nasab)
                         <p class="text-xs sm:text-sm md:text-base font-semibold text-white/90 mb-2">
