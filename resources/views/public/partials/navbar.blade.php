@@ -11,6 +11,9 @@
             <a class="text-sm tracking-wide transition-all duration-200 {{ request()->routeIs('home') ? 'text-secondary border-b-2 border-secondary pb-1 font-bold' : 'text-on-surface-variant hover:text-secondary font-medium' }}" href="{{ route('home') }}">
                 Beranda
             </a>
+            <a class="text-sm tracking-wide transition-all duration-200 {{ request()->routeIs('book.*') ? 'text-secondary border-b-2 border-secondary pb-1 font-bold' : 'text-on-surface-variant hover:text-secondary font-medium' }}" href="{{ route('book.index') }}">
+                Buku Silsilah
+            </a>
             <a class="text-sm tracking-wide transition-all duration-200 {{ request()->routeIs('relation.*') ? 'text-secondary border-b-2 border-secondary pb-1 font-bold' : 'text-on-surface-variant hover:text-secondary font-medium' }}" href="{{ route('relation.index') }}">
                 Cari Relasi
             </a>
@@ -37,6 +40,10 @@
         <a href="{{ route('home') }}" class="flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition-all {{ request()->routeIs('home') ? 'bg-primary-container text-on-primary-container font-bold' : 'text-on-surface-variant hover:bg-surface-container-high' }}">
             <span class="material-symbols-outlined text-xl">home</span>
             <span>Beranda</span>
+        </a>
+        <a href="{{ route('book.index') }}" class="flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition-all {{ request()->routeIs('book.*') ? 'bg-primary-container text-on-primary-container font-bold' : 'text-on-surface-variant hover:bg-surface-container-high' }}">
+            <span class="material-symbols-outlined text-xl">menu_book</span>
+            <span>Buku Silsilah</span>
         </a>
         <a href="{{ route('relation.index') }}" class="flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition-all {{ request()->routeIs('relation.*') ? 'bg-primary-container text-on-primary-container font-bold' : 'text-on-surface-variant hover:bg-surface-container-high' }}">
             <span class="material-symbols-outlined text-xl">device_hub</span>

@@ -13,6 +13,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\RelationController;
 use App\Http\Controllers\AboutController;
+use App\Http\Controllers\BookController;
 
 // Auth & Admin
 use App\Http\Controllers\ProfileController;
@@ -35,6 +36,8 @@ Route::get('/person/{id}/trah', [HomeController::class, 'trah'])->name('person.t
 
 Route::get('/cari-relasi', [RelationController::class, 'index'])->name('relation.index');
 Route::get('/proses-relasi', [RelationController::class, 'process'])->name('relation.process');
+
+Route::get('/buku-silsilah', [BookController::class, 'index'])->name('book.index');
 
 Route::get('/tentang-kami', [AboutController::class, 'index'])->name('about');
 
