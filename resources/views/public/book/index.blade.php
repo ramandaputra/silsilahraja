@@ -324,6 +324,22 @@
         body.is-printing-tree .trah-sheet-tree .trah-svg-line {
             stroke-width: var(--book-print-stroke-width, 1.5);
         }
+        body.is-printing-tree .trah-sheet-tree.book-print-wrap .trah-person-box {
+            max-width: 14em !important;
+            white-space: normal !important;
+            box-sizing: border-box !important;
+        }
+        body.is-printing-tree .trah-sheet-tree.book-print-wrap .trah-person-box *,
+        body.is-printing-tree .trah-sheet-tree.book-print-wrap .trah-name,
+        body.is-printing-tree .trah-sheet-tree.book-print-wrap .trah-gelar,
+        body.is-printing-tree .trah-sheet-tree.book-print-wrap .trah-spouse,
+        body.is-printing-tree .trah-sheet-tree.book-print-wrap .trah-nasab,
+        body.is-printing-tree .trah-sheet-tree.book-print-wrap .trah-continuation {
+            white-space: normal !important;
+        }
+        body.is-printing-tree .trah-sheet-tree.book-print-wrap .trah-person-box > div {
+            align-items: flex-start !important;
+        }
 
         /* GAYA KHUSUS CETAK MULTI-HALAMAN A4 LANDSCAPE (IDENTIK DENGAN HALAMAN TRAH) */
         @media print {
@@ -458,6 +474,22 @@
                 font-size: var(--book-print-font-size, 14px) !important;
                 color: #222222 !important;
                 text-decoration: none !important;
+            }
+            .trah-sheet-tree.book-print-wrap .trah-person-box {
+                max-width: 14em !important;
+                white-space: normal !important;
+                box-sizing: border-box !important;
+            }
+            .trah-sheet-tree.book-print-wrap .trah-person-box *,
+            .trah-sheet-tree.book-print-wrap .trah-name,
+            .trah-sheet-tree.book-print-wrap .trah-gelar,
+            .trah-sheet-tree.book-print-wrap .trah-spouse,
+            .trah-sheet-tree.book-print-wrap .trah-nasab,
+            .trah-sheet-tree.book-print-wrap .trah-continuation {
+                white-space: normal !important;
+            }
+            .trah-sheet-tree.book-print-wrap .trah-person-box > div {
+                align-items: flex-start !important;
             }
 
             .trah-svg-line {
@@ -811,9 +843,9 @@
                 const measureAtFont = (fontPx) => {
                     tree.style.setProperty('--book-print-font-size', fontPx + 'px');
                     const gaps = {
-                        siblingGap: Math.max(7, Math.round(fontPx * 0.68)),
-                        branchGap: Math.max(16, Math.round(fontPx * 1.35)),
-                        singleGap: Math.max(11, Math.round(fontPx * 0.88)),
+                        siblingGap: Math.max(7, Math.round(fontPx * 0.65)),
+                        branchGap: Math.max(15, Math.round(fontPx * 1.3)),
+                        singleGap: Math.max(10, Math.round(fontPx * 0.85)),
                     };
                     layoutSheetTree(tree, gaps);
                     const w = tree.scrollWidth || tree.offsetWidth;
@@ -821,29 +853,54 @@
                     return { w, h, fits: w <= printableWidth && h <= printableHeight };
                 };
 
-                let low = 11;
-                let high = 28;
-                let bestFont = low;
+                const findBestForMode = (useWrap) => {
+                    tree.classList.toggle('book-print-wrap', useWrap);
+                    let low = 10;
+                    let high = 72;
+                    let bestFont = low;
 
-                for (let i = 0; i < 10; i++) {
-                    const mid = Math.round(((low + high) / 2) * 4) / 4;
-                    const res = measureAtFont(mid);
-                    if (res.fits) {
-                        bestFont = mid;
-                        low = mid;
-                    } else {
-                        high = mid;
+                    for (let i = 0; i < 11; i++) {
+                        const mid = Math.round(((low + high) / 2) * 4) / 4;
+                        const res = measureAtFont(mid);
+                        if (res.fits) {
+                            bestFont = mid;
+                            low = mid;
+                        } else {
+                            high = mid;
+                        }
+                        if (high - low < 0.25) break;
                     }
-                    if (high - low < 0.25) break;
+
+                    bestFont = Math.floor(bestFont * 4) / 4;
+                    const metrics = measureAtFont(bestFont);
+                    let scale = Math.min(printableWidth / metrics.w, printableHeight / metrics.h);
+                    scale = Math.min(scale, 1.00);
+                    scale = Math.floor(scale * 100) / 100;
+                    if (!Number.isFinite(scale) || scale <= 0) scale = 1;
+
+                    return {
+                        useWrap,
+                        fontPx: bestFont,
+                        scale,
+                        effectiveFont: bestFont * scale,
+                        metrics,
+                    };
+                };
+
+                let chosen = findBestForMode(false);
+                if (chosen.effectiveFont < 16) {
+                    const wrapped = findBestForMode(true);
+                    if (wrapped.effectiveFont > chosen.effectiveFont * 1.12) {
+                        chosen = wrapped;
+                    } else {
+                        chosen = findBestForMode(false);
+                    }
+                } else {
+                    tree.classList.remove('book-print-wrap');
                 }
 
-                bestFont = Math.floor(bestFont * 4) / 4;
-                const finalMetrics = measureAtFont(bestFont);
-
-                let scale = Math.min(printableWidth / finalMetrics.w, printableHeight / finalMetrics.h);
-                scale = Math.min(scale, 1.00);
-                scale = Math.floor(scale * 100) / 100;
-                if (!Number.isFinite(scale) || scale <= 0) scale = 1;
+                const finalMetrics = chosen.metrics;
+                const scale = chosen.scale;
 
                 const strokePx = scale < 1 ? Math.max(1.4, Math.min(3.5, 1.35 / scale)) : 1.5;
                 tree.style.setProperty('--book-print-stroke-width', strokePx.toFixed(2));
@@ -876,6 +933,7 @@
                 const tree = card.querySelector('.trah-sheet-tree');
                 const container = card.querySelector('.trah-container');
                 if (tree) {
+                    tree.classList.remove('book-print-wrap');
                     if ('zoom' in tree.style) tree.style.zoom = '';
                     tree.style.transform = '';
                     tree.style.transformOrigin = '';

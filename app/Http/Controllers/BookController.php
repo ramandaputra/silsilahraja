@@ -6,9 +6,10 @@ use App\Models\Person;
 
 class BookController extends Controller
 {
-    private const SMALL_TREE_THRESHOLD = 42;
-    private const MAX_NODES_PER_SHEET = 36;
-    private const INLINE_SUBTREE_LIMIT = 18;
+    private const SMALL_TREE_THRESHOLD = 28;
+    private const MAX_NODES_PER_SHEET = 28;
+    private const INLINE_SUBTREE_LIMIT = 14;
+    private const MAX_SHEET_COLUMNS = 10;
 
     /**
      * Menampilkan halaman Buku Silsilah sebagai tampilan preview PDF
@@ -42,10 +43,12 @@ class BookController extends Controller
             $allPeople->first()->has_duplicate_name;
         }
 
-        // Hitung ukuran subtree tiap tokoh untuk keputusan pemecahan halaman PDF
+        // Hitung ukuran subtree dan perkiraan lebar kolom horizontal tiap tokoh untuk pemecahan halaman PDF
         $subtreeCounts = [];
+        $columnCounts = [];
         foreach ($allPeople as $person) {
             $this->countSubtree($person->id, $childrenMap, $subtreeCounts);
+            $this->countLeafColumns($person->id, $childrenMap, $columnCounts);
         }
 
         // Kumpulkan seluruh Leluhur Utama secara kronologis/urutan ID
@@ -67,6 +70,7 @@ class BookController extends Controller
                 $peopleById,
                 $childrenMap,
                 $subtreeCounts,
+                $columnCounts,
                 $sheets,
                 $personSheetMap
             );
@@ -115,62 +119,124 @@ class BookController extends Controller
         $peopleById,
         array $childrenMap,
         array $subtreeCounts,
+        array $columnCounts,
         array &$sheets,
         array &$personSheetMap,
         ?int $fromSheet = null
     ): int {
         $sheetNumber = count($sheets) + 1;
         $totalSub = $subtreeCounts[$startPerson->id] ?? 1;
+        $totalCols = $columnCounts[$startPerson->id] ?? 1;
 
         $includedIds = [$startPerson->id => true];
         $sheetChildrenMap = [];
         $continuationChildIds = [];
+        $reservedNodes = 1;
+        $reservedCols = 1;
 
-        // DFS/BFS terkontrol untuk menentukan cabang mana yang muat pada halaman ini
-        $queue = [['id' => $startPerson->id, 'depth' => 0]];
-        while (!empty($queue)) {
-            $curr = array_shift($queue);
-            $cid = $curr['id'];
-            $depth = $curr['depth'];
-            $kids = $childrenMap[$cid] ?? [];
-
-            if (empty($kids)) {
-                continue;
+        // Helper lokal untuk memperluas seluruh subtree tokoh ke lembar aktif saat sudah dipastikan muat
+        $includeWholeSubtree = function (int $rootId) use (&$childrenMap, &$sheetChildrenMap, &$includedIds): void {
+            $stack = [$rootId];
+            while (!empty($stack)) {
+                $currId = array_pop($stack);
+                $kids = $childrenMap[$currId] ?? [];
+                if (empty($kids)) {
+                    continue;
+                }
+                $sheetChildrenMap[$currId] = $kids;
+                foreach ($kids as $child) {
+                    if (!isset($includedIds[$child->id])) {
+                        $includedIds[$child->id] = true;
+                        $stack[] = $child->id;
+                    }
+                }
             }
+        };
 
-            if ($totalSub <= self::SMALL_TREE_THRESHOLD) {
+        // Jika seluruh zuriat masih ringkas secara jumlah tokoh dan lebar kolom, tampilkan utuh 1 lembar
+        if ($totalSub <= self::SMALL_TREE_THRESHOLD && $totalCols <= self::MAX_SHEET_COLUMNS) {
+            $includeWholeSubtree($startPerson->id);
+        } else {
+            // BFS terkontrol dengan reservasi kuota node & kolom agar lembar padat terpecah seimbang
+            $queue = [['id' => $startPerson->id, 'depth' => 0]];
+            while (!empty($queue)) {
+                $curr = array_shift($queue);
+                $cid = $curr['id'];
+                $depth = $curr['depth'];
+                $kids = $childrenMap[$cid] ?? [];
+
+                if (empty($kids)) {
+                    continue;
+                }
+
                 $sheetChildrenMap[$cid] = $kids;
                 foreach ($kids as $k) {
                     if (!isset($includedIds[$k->id])) {
                         $includedIds[$k->id] = true;
-                        $queue[] = ['id' => $k->id, 'depth' => $depth + 1];
+                        if ($depth === 0) {
+                            $reservedNodes++;
+                        }
                     }
                 }
-                continue;
-            }
 
-            $sheetChildrenMap[$cid] = $kids;
-            foreach ($kids as $k) {
-                if (isset($includedIds[$k->id])) {
-                    continue;
-                }
-                $includedIds[$k->id] = true;
-
-                $kKids = $childrenMap[$k->id] ?? [];
-                if (empty($kKids)) {
-                    continue;
+                if ($depth === 0) {
+                    // Hitung kolom awal tingkat 1 (horizontal jika ada anak yang beranak, atau 1 kolom jika daun semua)
+                    $anyChildHasKids = false;
+                    foreach ($kids as $k) {
+                        if (!empty($childrenMap[$k->id])) {
+                            $anyChildHasKids = true;
+                            break;
+                        }
+                    }
+                    $reservedCols = $anyChildHasKids ? count($kids) : 1;
                 }
 
-                $kSub = $subtreeCounts[$k->id] ?? 1;
-                $fitsInline = ($kSub <= self::INLINE_SUBTREE_LIMIT
-                        && (count($includedIds) + $kSub - 1) <= self::MAX_NODES_PER_SHEET
-                        && $depth < 4)
-                    || ($depth < 2 && count($kKids) === 1 && count($includedIds) < 28)
-                    || ($depth <= 2 && (count($includedIds) + count($kKids)) <= 22);
+                foreach ($kids as $k) {
+                    $kKids = $childrenMap[$k->id] ?? [];
+                    if (empty($kKids)) {
+                        continue;
+                    }
 
-                if ($fitsInline) {
-                    $queue[] = ['id' => $k->id, 'depth' => $depth + 1];
-                } else {
+                    $kSub = $subtreeCounts[$k->id] ?? 1;
+                    $extraNodes = max(0, $kSub - 1);
+                    $kCols = $columnCounts[$k->id] ?? 1;
+                    $extraCols = max(0, $kCols - 1);
+
+                    // 1. Jika seluruh subtree anak muat ke sisa kuota node dan tidak melebar berlebih, masukkan utuh
+                    $wholeSubtreeFits = $extraNodes <= self::INLINE_SUBTREE_LIMIT
+                        && ($reservedNodes + $extraNodes) <= self::MAX_NODES_PER_SHEET
+                        && ($extraCols === 0 || ($reservedCols + $extraCols) <= self::MAX_SHEET_COLUMNS)
+                        && $depth < 5;
+
+                    if ($wholeSubtreeFits) {
+                        $reservedNodes += $extraNodes;
+                        $reservedCols += $extraCols;
+                        $includeWholeSubtree($k->id);
+                        continue;
+                    }
+
+                    // 2. Pada tingkat teratas atau rantai anak tunggal, perluas 1 tingkat agar lembar tidak kosong/2 kotak saja
+                    $directKidsCount = count($kKids);
+                    $anyGrandChildHasKids = false;
+                    foreach ($kKids as $gk) {
+                        if (!empty($childrenMap[$gk->id])) {
+                            $anyGrandChildHasKids = true;
+                            break;
+                        }
+                    }
+                    $directExtraCols = $anyGrandChildHasKids ? max(0, $directKidsCount - 1) : 0;
+
+                    $canExpandDirectLevel = (count($kids) === 1 && ($reservedNodes + $directKidsCount) <= self::MAX_NODES_PER_SHEET)
+                        || ($depth === 0 && ($reservedNodes + $directKidsCount) <= 18 && ($directExtraCols === 0 || ($reservedCols + $directExtraCols) <= self::MAX_SHEET_COLUMNS));
+
+                    if ($canExpandDirectLevel) {
+                        $reservedNodes += $directKidsCount;
+                        $reservedCols += $directExtraCols;
+                        $queue[] = ['id' => $k->id, 'depth' => $depth + 1];
+                        continue;
+                    }
+
+                    // 3. Sisanya dipecah rapi ke halaman lanjutan tersendiri
                     $continuationChildIds[] = $k->id;
                 }
             }
@@ -209,6 +275,7 @@ class BookController extends Controller
                     $peopleById,
                     $childrenMap,
                     $subtreeCounts,
+                    $columnCounts,
                     $sheets,
                     $personSheetMap,
                     $sheetNumber
@@ -245,6 +312,52 @@ class BookController extends Controller
         }
 
         return $cache[$personId] = $count;
+    }
+
+    /**
+     * Memperkirakan jumlah kolom horizontal efektif pada subtree (aman dari siklus).
+     * Cabang daun vertikal dihitung 1 kolom, sedangkan cabang horizontal menjumlahkan kolom anaknya.
+     *
+     * @param array<int, array<int, Person>> $childrenMap
+     * @param array<int, int> $cache
+     * @param array<int, bool> $seen
+     */
+    private function countLeafColumns(int $personId, array &$childrenMap, array &$cache, array $seen = []): int
+    {
+        if (isset($cache[$personId])) {
+            return $cache[$personId];
+        }
+        if (isset($seen[$personId])) {
+            return 1;
+        }
+        $seen[$personId] = true;
+
+        $kids = $childrenMap[$personId] ?? [];
+        if (empty($kids)) {
+            return $cache[$personId] = 1;
+        }
+        if (count($kids) === 1) {
+            return $cache[$personId] = $this->countLeafColumns($kids[0]->id, $childrenMap, $cache, $seen);
+        }
+
+        $anyChildHasKids = false;
+        foreach ($kids as $k) {
+            if (!empty($childrenMap[$k->id])) {
+                $anyChildHasKids = true;
+                break;
+            }
+        }
+
+        if (!$anyChildHasKids) {
+            return $cache[$personId] = 1;
+        }
+
+        $cols = 0;
+        foreach ($kids as $k) {
+            $cols += $this->countLeafColumns($k->id, $childrenMap, $cache, $seen);
+        }
+
+        return $cache[$personId] = max(1, $cols);
     }
 
     /**
