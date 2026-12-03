@@ -600,278 +600,16 @@
         </div>
     </footer>
 
+    @include('public.partials.trah_layout_script')
     <script>
-        const COMPACT_SIBLING_GAP = 20;
-        const COMPACT_BRANCH_GAP = 36;
-        const COMPACT_SINGLE_GAP = 22;
-
         const TOTAL_SHEETS = {{ $totalSheets }};
         const BOOK_SEARCH_INDEX = @json($searchIndex);
         let activeSheetNumber = 1;
         let currentZoom = 1;
-
-        function resetCompactTree(tree) {
-            tree.classList.remove('trah-compact-active');
-            tree.style.width = '';
-            tree.style.height = '';
-
-            const oldSvg = tree.querySelector('.trah-lines-svg');
-            if (oldSvg) oldSvg.remove();
-
-            tree.querySelectorAll('.trah-node-wrapper > .trah-person-box, .trah-leaf-stack').forEach((el) => {
-                el.style.left = '';
-                el.style.top = '';
-            });
-        }
-
-        function buildTreeModel(wrapperEl, depth = 0) {
-            const boxEl = Array.from(wrapperEl.children).find((el) => el.classList.contains('trah-person-box'));
-            if (!boxEl) return null;
-
-            const node = {
-                el: boxEl,
-                w: Math.ceil(boxEl.getBoundingClientRect().width || boxEl.offsetWidth),
-                h: Math.ceil(boxEl.getBoundingClientRect().height || boxEl.offsetHeight),
-                depth,
-                children: [],
-                relX: 0,
-                x: 0,
-                y: 0,
-                leftContour: [],
-                rightContour: [],
-            };
-
-            const directChildWrapper = Array.from(wrapperEl.children).find((el) => el.classList.contains('trah-node-wrapper'));
-            const directLeafStack = Array.from(wrapperEl.children).find((el) => el.classList.contains('trah-leaf-stack'));
-            const branchContainer = Array.from(wrapperEl.children).find((el) => el.classList.contains('trah-branch-horizontal-container'));
-
-            if (directChildWrapper) {
-                const child = buildTreeModel(directChildWrapper, depth + 1);
-                if (child) node.children.push(child);
-            } else if (directLeafStack) {
-                node.children.push({
-                    el: directLeafStack,
-                    w: Math.ceil(directLeafStack.getBoundingClientRect().width || directLeafStack.offsetWidth),
-                    h: Math.ceil(directLeafStack.getBoundingClientRect().height || directLeafStack.offsetHeight),
-                    depth: depth + 1,
-                    children: [],
-                    relX: 0,
-                    x: 0,
-                    y: 0,
-                    leftContour: [],
-                    rightContour: [],
-                });
-            } else if (branchContainer) {
-                const branchList = branchContainer.querySelector(':scope > ul.trah-branch-horizontal');
-                if (branchList) {
-                    const items = Array.from(branchList.children).filter((el) => el.classList.contains('trah-node-horizontal'));
-                    for (const item of items) {
-                        const childWrapper = Array.from(item.children).find((el) => el.classList.contains('trah-node-wrapper'));
-                        if (childWrapper) {
-                            const child = buildTreeModel(childWrapper, depth + 1);
-                            if (child) node.children.push(child);
-                        }
-                    }
-                }
-            }
-
-            return node;
-        }
-
-        function computeContours(node) {
-            const hw = node.w / 2;
-
-            if (node.children.length === 0) {
-                node.leftContour = [-hw];
-                node.rightContour = [hw];
-                return;
-            }
-
-            if (node.children.length === 1) {
-                const child = node.children[0];
-                computeContours(child);
-                child.relX = 0;
-                node.leftContour = [-hw, ...child.leftContour];
-                node.rightContour = [hw, ...child.rightContour];
-                return;
-            }
-
-            const placed = [];
-            let mergedLeft = [];
-            let mergedRight = [];
-
-            node.children.forEach((child, index) => {
-                computeContours(child);
-
-                if (index === 0) {
-                    child.relX = 0;
-                    placed.push(child);
-                    mergedLeft = [...child.leftContour];
-                    mergedRight = [...child.rightContour];
-                    return;
-                }
-
-                const maxSharedDepth = Math.min(mergedRight.length, child.leftContour.length);
-                let shift = -Infinity;
-                for (let d = 0; d < maxSharedDepth; d++) {
-                    const candidate = mergedRight[d] + COMPACT_SIBLING_GAP - child.leftContour[d];
-                    if (candidate > shift) shift = candidate;
-                }
-
-                child.relX = shift;
-
-                const prev = placed[index - 1];
-                const topGap = (child.relX - child.w / 2) - (prev.relX + prev.w / 2);
-                if (topGap > COMPACT_SIBLING_GAP + 0.5) {
-                    let anchor = index - 1;
-                    while (anchor > 0 && placed[anchor].children.length === 0) {
-                        anchor--;
-                    }
-                    const steps = index - anchor;
-                    if (steps > 1) {
-                        const extra = topGap - COMPACT_SIBLING_GAP;
-                        for (let s = 1; s < steps; s++) {
-                            const midChild = placed[anchor + s];
-                            if (midChild.children.length === 0) {
-                                const delta = (extra * s) / steps;
-                                midChild.relX += delta;
-                                mergedRight[0] = Math.max(mergedRight[0], midChild.rightContour[0] + midChild.relX);
-                            }
-                        }
-                    }
-                }
-
-                placed.push(child);
-
-                for (let d = 0; d < child.leftContour.length; d++) {
-                    const lVal = child.leftContour[d] + shift;
-                    const rVal = child.rightContour[d] + shift;
-                    if (d >= mergedLeft.length) {
-                        mergedLeft.push(lVal);
-                        mergedRight.push(rVal);
-                    } else {
-                        mergedLeft[d] = Math.min(mergedLeft[d], lVal);
-                        mergedRight[d] = Math.max(mergedRight[d], rVal);
-                    }
-                }
-            });
-
-            const mid = (placed[0].relX + placed[placed.length - 1].relX) / 2;
-            for (const c of placed) c.relX -= mid;
-
-            node.leftContour = [-hw, ...mergedLeft.map((v) => v - mid)];
-            node.rightContour = [hw, ...mergedRight.map((v) => v - mid)];
-        }
-
-        function collectLayoutStats(node, centerX, tierMaxH, tierHasHorizontal, allNodes) {
-            node.centerX = centerX;
-            allNodes.push(node);
-
-            tierMaxH[node.depth] = Math.max(tierMaxH[node.depth] || 0, node.h);
-            if (node.children.length > 1) tierHasHorizontal[node.depth] = true;
-
-            for (const child of node.children) {
-                collectLayoutStats(child, centerX + child.relX, tierMaxH, tierHasHorizontal, allNodes);
-            }
-        }
-
-        function createSvgLine(x1, y1, x2, y2) {
-            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-            line.setAttribute('x1', x1.toFixed(2));
-            line.setAttribute('y1', y1.toFixed(2));
-            line.setAttribute('x2', x2.toFixed(2));
-            line.setAttribute('y2', y2.toFixed(2));
-            line.setAttribute('stroke-linecap', 'square');
-            line.setAttribute('class', 'trah-svg-line');
-            return line;
-        }
+        let autoFitActive = true;
 
         function layoutSheetTree(tree) {
-            const savedZoom = tree.style.zoom;
-            const savedTransform = tree.style.transform;
-            tree.style.zoom = '';
-            tree.style.transform = '';
-
-            resetCompactTree(tree);
-
-            const rootWrapper = Array.from(tree.children).find((el) => el.classList.contains('trah-node-wrapper'));
-            if (!rootWrapper) return;
-
-            const rootModel = buildTreeModel(rootWrapper, 0);
-            if (!rootModel) return;
-
-            computeContours(rootModel);
-
-            const tierMaxH = [];
-            const tierHasHorizontal = [];
-            const allNodes = [];
-            collectLayoutStats(rootModel, 0, tierMaxH, tierHasHorizontal, allNodes);
-
-            let minLeft = Infinity;
-            let maxRight = -Infinity;
-            for (const n of allNodes) {
-                minLeft = Math.min(minLeft, n.centerX - n.w / 2);
-                maxRight = Math.max(maxRight, n.centerX + n.w / 2);
-            }
-
-            const padX = 8;
-            const shiftX = -minLeft + padX;
-            const totalWidth = Math.ceil(maxRight - minLeft + padX * 2);
-
-            const tierTop = [0];
-            for (let d = 0; d < tierMaxH.length - 1; d++) {
-                const gapY = tierHasHorizontal[d] ? COMPACT_BRANCH_GAP : COMPACT_SINGLE_GAP;
-                tierTop[d + 1] = tierTop[d] + tierMaxH[d] + gapY;
-            }
-
-            const lastDepth = tierMaxH.length - 1;
-            const totalHeight = Math.ceil(tierTop[lastDepth] + tierMaxH[lastDepth] + 4);
-
-            tree.classList.add('trah-compact-active');
-            tree.style.width = totalWidth + 'px';
-            tree.style.height = totalHeight + 'px';
-
-            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-            svg.setAttribute('class', 'trah-lines-svg');
-            svg.setAttribute('width', String(totalWidth));
-            svg.setAttribute('height', String(totalHeight));
-            svg.setAttribute('viewBox', `0 0 ${totalWidth} ${totalHeight}`);
-
-            for (const n of allNodes) {
-                const absCenter = n.centerX + shiftX;
-                n.x = absCenter - n.w / 2;
-                n.y = tierTop[n.depth];
-                n.el.style.left = n.x.toFixed(2) + 'px';
-                n.el.style.top = n.y.toFixed(2) + 'px';
-            }
-
-            for (const n of allNodes) {
-                if (n.children.length === 0) continue;
-
-                const px = n.centerX + shiftX;
-                const pyBottom = n.y + n.h;
-
-                if (n.children.length === 1) {
-                    const c = n.children[0];
-                    svg.appendChild(createSvgLine(px, pyBottom, c.centerX + shiftX, c.y));
-                } else {
-                    const barY = tierTop[n.depth] + tierMaxH[n.depth] + (COMPACT_BRANCH_GAP / 2);
-                    const firstX = n.children[0].centerX + shiftX;
-                    const lastX = n.children[n.children.length - 1].centerX + shiftX;
-
-                    svg.appendChild(createSvgLine(px, pyBottom, px, barY));
-                    svg.appendChild(createSvgLine(firstX, barY, lastX, barY));
-
-                    for (const c of n.children) {
-                        svg.appendChild(createSvgLine(c.centerX + shiftX, barY, c.centerX + shiftX, c.y));
-                    }
-                }
-            }
-
-            tree.prepend(svg);
-
-            tree.style.zoom = savedZoom;
-            tree.style.transform = savedTransform;
+            layoutCompactTreeOnElement(tree);
         }
 
         function getActiveSheetElements() {
@@ -924,7 +662,8 @@
         }
 
         function zoomBookTree(step) {
-            currentZoom = Math.max(0.2, Math.min(2.0, Math.round((currentZoom + step) * 10) / 10));
+            autoFitActive = false;
+            currentZoom = Math.max(0.15, Math.min(2.0, Math.round((currentZoom + step) * 100) / 100));
             applyBookZoom(currentZoom);
         }
 
@@ -940,41 +679,46 @@
         }
 
         function resetBookZoom() {
+            autoFitActive = false;
             currentZoom = 1;
             applyBookZoom(1);
             centerActiveSheetRoot();
         }
 
         function fitBookTreeToScreen() {
+            autoFitActive = true;
             const { tree, container } = getActiveSheetElements();
-            if (!tree || !container) return;
-
-            applyBookZoom(1);
-            setTimeout(() => {
-                const treeWidth = tree.scrollWidth || tree.offsetWidth;
-                const containerWidth = container.clientWidth - 24;
-
-                if (treeWidth > containerWidth && containerWidth > 150) {
-                    const fitScale = Math.max(0.25, Math.min(1.0, Math.floor((containerWidth / treeWidth) * 100) / 100));
-                    currentZoom = fitScale;
-                    applyBookZoom(fitScale);
-                    container.scrollLeft = 0;
-                } else {
-                    resetBookZoom();
+            fitTreeContainerSync(
+                tree,
+                container,
+                (z) => {
+                    currentZoom = z;
+                    applyBookZoom(z);
+                },
+                () => {
+                    currentZoom = 1;
+                    applyBookZoom(1);
+                    centerActiveSheetRoot();
                 }
-            }, 30);
+            );
         }
 
         function layoutActiveSheet() {
             const { tree } = getActiveSheetElements();
             if (!tree) return;
             layoutSheetTree(tree);
-            applyBookZoom(currentZoom);
+            if (autoFitActive) {
+                fitBookTreeToScreen();
+            } else {
+                applyBookZoom(currentZoom);
+                centerActiveSheetRoot();
+            }
         }
 
         function jumpToBookSheet(sheetNum, highlightName = null) {
             if (TOTAL_SHEETS < 1) return;
             activeSheetNumber = Math.max(1, Math.min(TOTAL_SHEETS, Number(sheetNum) || 1));
+            autoFitActive = true;
 
             document.querySelectorAll('.trah-person-box.is-search-match').forEach((el) => {
                 el.classList.remove('is-search-match');
@@ -982,7 +726,6 @@
 
             showActiveSheetOnly();
             layoutActiveSheet();
-            centerActiveSheetRoot();
 
             if (highlightName) {
                 const { card } = getActiveSheetElements();
@@ -1217,7 +960,6 @@
         function initBookPage() {
             showActiveSheetOnly();
             layoutActiveSheet();
-            centerActiveSheetRoot();
         }
 
         window.addEventListener('DOMContentLoaded', initBookPage);
@@ -1225,6 +967,9 @@
         if (document.fonts && document.fonts.ready) {
             document.fonts.ready.then(initBookPage);
         }
+        window.addEventListener('resize', () => {
+            if (autoFitActive) fitBookTreeToScreen();
+        });
     </script>
 </body>
 </html>
