@@ -415,45 +415,11 @@
     <!-- Main Content -->
     <main class="flex-grow max-w-7xl mx-auto w-full px-3 sm:px-4 py-3 sm:py-6">
 
-        <!-- Toolbar Navigasi & Kontrol E-Book (Sangat Rapi & Identik dengan Halaman Trah) -->
+        <!-- Toolbar Kontrol Atas Ringkas (Pencarian & Zoom) -->
         <div class="space-y-2 mb-4 no-print">
-            <!-- Baris 1: Tombol Navigasi Cepat Seimbang 3 Kolom -->
-            <div class="grid grid-cols-3 gap-2">
-                <a href="{{ route('home') }}" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-bold text-white bg-primary hover:bg-secondary shadow-xs active:scale-95 transition-all min-h-[38px]">
-                    <i class="bi bi-chevron-left text-[13px] leading-none"></i>
-                    <span class="truncate">Beranda</span>
-                </a>
-                <button type="button" onclick="centerActiveSheetRoot()" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-bold text-primary bg-white hover:bg-surface-container border border-gray-300 shadow-xs active:scale-95 transition-all min-h-[38px]" title="Posisikan Leluhur ke Tengah">
-                    <span class="material-symbols-outlined text-[15px] text-secondary">my_location</span>
-                    <span class="truncate">Fokus Tengah</span>
-                </button>
-                <button type="button" onclick="printBookSheets()" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-bold text-white bg-secondary hover:bg-secondary/90 shadow-xs active:scale-95 transition-all min-h-[38px]" title="Cetak atau Simpan Semua Trah ke PDF A4">
-                    <i class="fa-solid fa-print text-xs"></i>
-                    <span class="truncate">Cetak Semua PDF</span>
-                </button>
-            </div>
-
-            <!-- Baris 2: Kontrol E-Book (Pilih Halaman, Cari Tokoh, & Zoom) -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-2">
-                <!-- Pager + Dropdown Halaman -->
-                <div class="lg:col-span-5 flex items-center gap-1.5 bg-white border border-gray-200 rounded-xl shadow-xs p-1 min-h-[40px]">
-                    <button type="button" id="ebook-prev-top" onclick="prevBookSheet()" class="w-8 h-8 flex items-center justify-center text-gray-700 hover:bg-gray-100 rounded-lg active:scale-90 disabled:opacity-40 disabled:cursor-not-allowed transition shrink-0" title="Halaman Sebelumnya" aria-label="Halaman Sebelumnya">
-                        <i class="bi bi-chevron-left text-xs leading-none"></i>
-                    </button>
-                    <select id="book-sheet-select" onchange="jumpToBookSheet(Number(this.value))" aria-label="Pilih Halaman Trah" class="flex-1 min-w-0 bg-transparent border-none text-xs font-bold text-primary py-1 pl-1 pr-6 focus:ring-0 cursor-pointer truncate">
-                        @foreach($sheets as $sheet)
-                            <option value="{{ $sheet['number'] }}">
-                                Hal. {{ $sheet['number'] }}/{{ $totalSheets }}: Zuriat {{ $sheet['root']->nama_lengkap }} ({{ $sheet['node_count'] }})
-                            </option>
-                        @endforeach
-                    </select>
-                    <button type="button" id="ebook-next-top" onclick="nextBookSheet()" class="w-8 h-8 flex items-center justify-center text-gray-700 hover:bg-gray-100 rounded-lg active:scale-90 disabled:opacity-40 disabled:cursor-not-allowed transition shrink-0" title="Halaman Berikutnya" aria-label="Halaman Berikutnya">
-                        <i class="bi bi-chevron-right text-xs leading-none"></i>
-                    </button>
-                </div>
-
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
                 <!-- Pencarian Cepat Tokoh -->
-                <div class="lg:col-span-4 relative">
+                <div class="md:col-span-7 relative">
                     <label for="book-search-input" class="sr-only">Cari tokoh di buku silsilah</label>
                     <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[18px]">search</span>
                     <input id="book-search-input" type="text" placeholder="Cari tokoh & lompat halaman..." autocomplete="off" class="w-full pl-9 pr-8 py-2 min-h-[40px] bg-white border border-gray-200 rounded-xl shadow-xs text-xs text-gray-800 focus:ring-2 focus:ring-secondary focus:border-secondary">
@@ -464,7 +430,7 @@
                 </div>
 
                 <!-- Kontrol Zoom (Identik dengan Halaman Trah) -->
-                <div class="lg:col-span-3 flex items-center justify-between bg-white border border-gray-200 rounded-xl shadow-xs p-1 min-h-[40px]">
+                <div class="md:col-span-5 flex items-center justify-between bg-white border border-gray-200 rounded-xl shadow-xs p-1 min-h-[40px]">
                     <div class="flex items-center">
                         <button type="button" onclick="zoomBookTree(-0.1)" class="w-8 h-8 flex items-center justify-center text-gray-700 hover:bg-gray-100 rounded-lg active:scale-90 transition" title="Perkecil">
                             <i class="fa-solid fa-minus text-xs"></i>
@@ -485,12 +451,6 @@
                         </button>
                     </div>
                 </div>
-            </div>
-
-            <!-- Petunjuk Ringkas (1 Baris Sederhana) -->
-            <div class="text-[11px] text-gray-400 flex items-center justify-center gap-1.5 pt-0.5">
-                <span class="material-symbols-outlined text-xs text-secondary">menu_book</span>
-                <span>Rekap <strong>{{ $totalSheets }} Halaman Trah</strong> ({{ $totalPeople }} Tokoh) &bull; Geser bagan untuk menjelajah atau tekan panah halaman</span>
             </div>
         </div>
 
@@ -566,24 +526,31 @@
             @endforelse
         </div>
 
-        @if($totalSheets > 1)
-        <!-- Navigasi Halaman Bawah (E-Book Pager) -->
-        <div class="mt-4 flex items-center justify-between sm:justify-center gap-3 no-print">
-            <button type="button" id="ebook-prev-bottom" onclick="prevBookSheet()" class="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl border border-gray-300 bg-white text-primary text-xs font-bold hover:bg-surface-container disabled:opacity-40 disabled:cursor-not-allowed shadow-xs transition-all cursor-pointer">
-                <i class="bi bi-chevron-left text-xs leading-none"></i>
-                <span>Sebelumnya</span>
-            </button>
+        <!-- Navigasi Halaman Chevron & Tombol Cetak Bawah -->
+        <div class="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 no-print">
+            @if($totalSheets > 1)
+                <div class="flex items-center justify-center gap-2.5">
+                    <button type="button" id="ebook-prev-bottom" onclick="prevBookSheet()" class="w-11 h-11 inline-flex items-center justify-center rounded-xl border border-gray-300 bg-white text-primary hover:bg-surface-container disabled:opacity-40 disabled:cursor-not-allowed shadow-xs active:scale-95 transition-all cursor-pointer" title="Halaman Sebelumnya" aria-label="Halaman Sebelumnya">
+                        <i class="bi bi-chevron-left text-base leading-none"></i>
+                    </button>
 
-            <span id="ebook-page-bottom" class="px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-xs font-mono font-bold text-primary shadow-xs select-none">
-                Halaman 1 dari {{ $totalSheets }}
-            </span>
+                    <span id="ebook-page-bottom" class="px-4 py-2.5 rounded-xl bg-white border border-gray-200 text-xs font-mono font-bold text-primary shadow-xs select-none">
+                        Halaman 1 dari {{ $totalSheets }}
+                    </span>
 
-            <button type="button" id="ebook-next-bottom" onclick="nextBookSheet()" class="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl border border-primary bg-primary text-white text-xs font-bold hover:bg-secondary hover:border-secondary disabled:opacity-40 disabled:cursor-not-allowed shadow-xs transition-all cursor-pointer">
-                <span>Berikutnya</span>
-                <i class="bi bi-chevron-right text-xs leading-none"></i>
+                    <button type="button" id="ebook-next-bottom" onclick="nextBookSheet()" class="w-11 h-11 inline-flex items-center justify-center rounded-xl border border-primary bg-primary text-white hover:bg-secondary hover:border-secondary disabled:opacity-40 disabled:cursor-not-allowed shadow-xs active:scale-95 transition-all cursor-pointer" title="Halaman Berikutnya" aria-label="Halaman Berikutnya">
+                        <i class="bi bi-chevron-right text-base leading-none"></i>
+                    </button>
+                </div>
+            @else
+                <div></div>
+            @endif
+
+            <button type="button" onclick="printBookSheets()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl text-xs font-bold text-white bg-primary hover:bg-secondary shadow-xs active:scale-95 transition-all cursor-pointer" title="Cetak atau Simpan Semua Trah ke PDF A4">
+                <i class="fa-solid fa-print text-xs"></i>
+                <span>Cetak Semua PDF</span>
             </button>
         </div>
-        @endif
     </main>
 
     <footer class="w-full mt-auto py-8 sm:py-12 px-4 sm:px-margin-mobile md:px-margin-desktop bg-primary text-white border-t-4 border-secondary no-print">
@@ -628,20 +595,14 @@
                 card.classList.toggle('is-ebook-hidden', num !== activeSheetNumber);
             });
 
-            const select = document.getElementById('book-sheet-select');
-            if (select) select.value = String(activeSheetNumber);
-
             const bottomLabel = document.getElementById('ebook-page-bottom');
             if (bottomLabel) bottomLabel.textContent = `Halaman ${activeSheetNumber} dari ${TOTAL_SHEETS}`;
 
-            ['ebook-prev-top', 'ebook-prev-bottom'].forEach((id) => {
-                const el = document.getElementById(id);
-                if (el) el.disabled = activeSheetNumber <= 1;
-            });
-            ['ebook-next-top', 'ebook-next-bottom'].forEach((id) => {
-                const el = document.getElementById(id);
-                if (el) el.disabled = activeSheetNumber >= TOTAL_SHEETS;
-            });
+            const prevBtn = document.getElementById('ebook-prev-bottom');
+            if (prevBtn) prevBtn.disabled = activeSheetNumber <= 1;
+
+            const nextBtn = document.getElementById('ebook-next-bottom');
+            if (nextBtn) nextBtn.disabled = activeSheetNumber >= TOTAL_SHEETS;
         }
 
         function applyBookZoom(zoomLevel) {
