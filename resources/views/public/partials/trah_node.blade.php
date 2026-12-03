@@ -46,7 +46,7 @@
         @if(!empty($continuationMap[$node->id]))
             <div class="flex items-center gap-1.5 leading-tight mt-0.5">
                 <span class="w-3.5 shrink-0"></span>
-                <span role="button" tabindex="0" onclick="event.preventDefault(); event.stopPropagation(); if (typeof jumpToBookSheet === 'function') jumpToBookSheet({{ $continuationMap[$node->id] }});" class="trah-continuation text-left text-[9.5px] font-bold text-secondary underline cursor-pointer">(Lanjut Hal. {{ $continuationMap[$node->id] }})</span>
+                <span role="button" tabindex="0" onclick="event.preventDefault(); event.stopPropagation(); if (typeof jumpToBookSheet === 'function') jumpToBookSheet({{ $continuationMap[$node->id] }});" class="trah-continuation text-left text-[8.5px] font-semibold text-secondary hover:underline cursor-pointer">(Lanjut Hal. {{ $continuationMap[$node->id] }})</span>
             </div>
         @endif
     </a>
@@ -113,7 +113,7 @@
                             @if(!empty($continuationMap[$leafChild->id]))
                                 <div class="flex items-center gap-1.5 leading-tight mt-0.5">
                                     <span class="w-3.5 shrink-0"></span>
-                                    <span role="button" tabindex="0" onclick="event.preventDefault(); event.stopPropagation(); if (typeof jumpToBookSheet === 'function') jumpToBookSheet({{ $continuationMap[$leafChild->id] }});" class="trah-continuation text-left text-[9.5px] font-bold text-secondary underline cursor-pointer">(Lanjut Hal. {{ $continuationMap[$leafChild->id] }})</span>
+                                    <span role="button" tabindex="0" onclick="event.preventDefault(); event.stopPropagation(); if (typeof jumpToBookSheet === 'function') jumpToBookSheet({{ $continuationMap[$leafChild->id] }});" class="trah-continuation text-left text-[8.5px] font-semibold text-secondary hover:underline cursor-pointer">(Lanjut Hal. {{ $continuationMap[$leafChild->id] }})</span>
                                 </div>
                             @endif
                         </a>

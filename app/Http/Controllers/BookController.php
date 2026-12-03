@@ -165,7 +165,8 @@ class BookController extends Controller
                 $fitsInline = ($kSub <= self::INLINE_SUBTREE_LIMIT
                         && (count($includedIds) + $kSub - 1) <= self::MAX_NODES_PER_SHEET
                         && $depth < 4)
-                    || ($depth < 2 && count($kKids) === 1 && count($includedIds) < 28);
+                    || ($depth < 2 && count($kKids) === 1 && count($includedIds) < 28)
+                    || ($depth <= 2 && (count($includedIds) + count($kKids)) <= 22);
 
                 if ($fitsInline) {
                     $queue[] = ['id' => $k->id, 'depth' => $depth + 1];
