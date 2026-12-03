@@ -259,6 +259,25 @@
             fill: none;
         }
 
+        /* Ukuran Font Khusus Persiapan & Tampilan Cetak Bagan (14px) */
+        body.is-printing-tree #trah-tree-root .trah-person-box {
+            padding: 3.5px 9px;
+            line-height: 1.35;
+        }
+        body.is-printing-tree #trah-tree-root .trah-name {
+            font-size: 14px !important;
+        }
+        body.is-printing-tree #trah-tree-root .trah-gelar,
+        body.is-printing-tree #trah-tree-root .trah-spouse {
+            font-size: 12px !important;
+        }
+        body.is-printing-tree #trah-tree-root .trah-nasab {
+            font-size: 11px !important;
+        }
+        body.is-printing-tree #trah-tree-root .trah-person-box i {
+            font-size: 14px !important;
+        }
+
         /* GAYA KHUSUS CETAK (PRINT STYLESHEET A4 LANDSCAPE - MENGISI 1 HALAMAN SECARA MAKSIMAL & JELAS) */
         @media print {
             @page {
@@ -331,24 +350,37 @@
                 white-space: nowrap !important;
             }
 
-            /* Pertahankan ukuran tipografi & garis sama persis dengan tampilan layar, hanya pertajam kontras cetak */
-            .trah-name {
+            /* Ukuran tipografi cetak 14px & pertajam kontras cetak */
+            #trah-tree-root .trah-person-box {
+                padding: 3.5px 9px !important;
+                line-height: 1.35 !important;
+            }
+
+            #trah-tree-root .trah-name {
+                font-size: 14px !important;
                 color: #000000 !important;
                 -webkit-font-smoothing: antialiased !important;
             }
 
-            .trah-person-box.active .trah-name {
+            #trah-tree-root .trah-person-box.active .trah-name {
+                font-size: 14px !important;
                 font-weight: 900 !important;
                 color: #000000 !important;
             }
 
-            .trah-gelar,
-            .trah-spouse {
+            #trah-tree-root .trah-gelar,
+            #trah-tree-root .trah-spouse {
+                font-size: 12px !important;
                 color: #111111 !important;
             }
 
-            .trah-nasab {
+            #trah-tree-root .trah-nasab {
+                font-size: 11px !important;
                 color: #222222 !important;
+            }
+
+            #trah-tree-root .trah-person-box i {
+                font-size: 14px !important;
             }
 
             /* Garis Penghubung & Percabangan sama persis dengan tampilan layar (18px, 1.5px, padding 18px 12px) */
@@ -883,6 +915,9 @@
             const container = document.querySelector('.trah-container');
             if (!tree) return;
 
+            // Aktifkan font cetak (14px) terlebih dahulu sebelum mengukur & menyusun ulang koordinat SVG
+            document.body.classList.add('is-printing-tree');
+
             // Reset transform sementara untuk mengukur dimensi elemen yang sebenarnya
             tree.style.transform = '';
             tree.style.transformOrigin = '';
@@ -927,6 +962,7 @@
             const tree = document.getElementById('trah-tree-root');
             const container = document.querySelector('.trah-container');
             if (!tree) return;
+            document.body.classList.remove('is-printing-tree');
             if ('zoom' in tree.style) {
                 tree.style.zoom = '';
             }
@@ -936,6 +972,7 @@
                 container.style.height = '';
                 container.style.overflow = '';
             }
+            layoutCompactTree();
             applyZoom(currentZoom);
         }
 
