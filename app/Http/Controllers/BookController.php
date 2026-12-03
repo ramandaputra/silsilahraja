@@ -3,13 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Models\Person;
-use Illuminate\Support\Collection;
 
 class BookController extends Controller
 {
+    private const SMALL_TREE_THRESHOLD = 42;
+    private const MAX_NODES_PER_SHEET = 36;
+    private const INLINE_SUBTREE_LIMIT = 18;
+
     /**
-     * Menampilkan halaman Buku Silsilah otomatis dari database,
-     * dikelompokkan per Bab Leluhur Utama dan Generasi.
+     * Menampilkan halaman Buku Silsilah sebagai tampilan preview PDF
+     * yang merekap seluruh bagan trah menjadi lembar-lembar A4 siap cetak.
      */
     public function index()
     {
@@ -20,17 +23,8 @@ class BookController extends Controller
 
         $peopleById = $allPeople->keyBy('id');
         $childrenMap = [];
-        $femaleNames = [];
-        $nameCounts = [];
 
         foreach ($allPeople as $person) {
-            if ($person->jenis_kelamin === 'P') {
-                $femaleNames[mb_strtolower(trim($person->nama_lengkap))] = true;
-            }
-            $cleanName = mb_strtolower(trim($person->nama_lengkap));
-            $nameCounts[$cleanName] = ($nameCounts[$cleanName] ?? 0) + 1;
-
-            // Kelompokkan anak mengikuti garis ayah terlebih dahulu (patrilineal), fallback ke ibu jika ayah tidak ada
             $primaryParentId = null;
             if (!empty($person->father_id) && $peopleById->has($person->father_id)) {
                 $primaryParentId = $person->father_id;
@@ -43,148 +37,243 @@ class BookController extends Controller
             }
         }
 
-        // Tentukan seluruh Leluhur Utama (tidak memiliki orang tua yang tercatat di map)
+        // Pre-warm cache nama ganda agar tidak ada query berulang saat merender semua node
+        if ($allPeople->isNotEmpty()) {
+            $allPeople->first()->has_duplicate_name;
+        }
+
+        // Hitung ukuran subtree tiap tokoh untuk keputusan pemecahan halaman PDF
+        $subtreeCounts = [];
+        foreach ($allPeople as $person) {
+            $this->countSubtree($person->id, $childrenMap, $subtreeCounts);
+        }
+
+        // Kumpulkan seluruh Leluhur Utama secara kronologis/urutan ID
         $roots = $allPeople->filter(function (Person $p) use ($peopleById) {
             $hasFather = !empty($p->father_id) && $peopleById->has($p->father_id);
             $hasMother = !empty($p->mother_id) && $peopleById->has($p->mother_id);
 
             return !$hasFather && !$hasMother;
-        })->values();
+        })->sortBy('id')->values();
 
-        $chapters = [];
-        $globalVisited = [];
-        $maxGenerationOverall = 0;
+        $sheets = [];
+        $personSheetMap = [];
 
         foreach ($roots as $root) {
-            $chapterData = $this->buildChapter($root, $childrenMap, $femaleNames, $nameCounts, $globalVisited);
-            $maxGenerationOverall = max($maxGenerationOverall, $chapterData['max_generation']);
-            $chapters[] = $chapterData;
+            $this->collectSheetsForRoot(
+                $root,
+                $root,
+                $allPeople,
+                $peopleById,
+                $childrenMap,
+                $subtreeCounts,
+                $sheets,
+                $personSheetMap
+            );
         }
 
-        // Urutkan bab berdasarkan jumlah anggota terbanyak agar garis utama tampil lebih dulu
-        usort($chapters, fn (array $a, array $b) => $b['total_members'] <=> $a['total_members']);
-
-        $romanNumerals = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
-        foreach ($chapters as $idx => &$chapter) {
-            $chapter['number'] = $idx + 1;
-            $chapter['roman'] = $romanNumerals[$idx] ?? (string) ($idx + 1);
-            $chapter['slug'] = 'bab-' . ($idx + 1);
-        }
-        unset($chapter);
-
+        $totalSheets = count($sheets);
         $totalPeople = $allPeople->count();
-        $totalChapters = count($chapters);
+        $totalRoots = $roots->count();
+
+        // Bangun daftar indeks pencarian cepat tokoh -> nomor halaman
+        $searchIndex = [];
+        foreach ($allPeople as $p) {
+            $searchIndex[] = [
+                'id' => $p->id,
+                'name' => $p->nama_lengkap,
+                'gelar' => $p->gelar_pembeda,
+                'nasab' => $p->nasab,
+                'sheet' => $personSheetMap[$p->id] ?? 1,
+            ];
+        }
 
         return view('public.book.index', compact(
-            'chapters',
+            'sheets',
+            'totalSheets',
             'totalPeople',
-            'totalChapters',
-            'maxGenerationOverall'
+            'totalRoots',
+            'peopleById',
+            'searchIndex'
         ));
     }
 
     /**
-     * Menyusun struktur satu Bab Buku Silsilah dari seorang Leluhur Utama hingga seluruh keturunannya.
+     * Memecah satu pohon leluhur besar secara rekursif (DFS) menjadi lembar-lembar PDF A4 yang terbaca jelas.
      *
+     * @param \Illuminate\Support\Collection<int, Person> $allPeople
+     * @param \Illuminate\Support\Collection<int, Person> $peopleById
      * @param array<int, array<int, Person>> $childrenMap
-     * @param array<string, bool> $femaleNames
-     * @param array<string, int> $nameCounts
-     * @param array<int, bool> $globalVisited
-     * @return array<string, mixed>
+     * @param array<int, int> $subtreeCounts
+     * @param array<int, array<string, mixed>> $sheets
+     * @param array<int, int> $personSheetMap
      */
-    private function buildChapter(
-        Person $root,
+    private function collectSheetsForRoot(
+        Person $topRoot,
+        Person $startPerson,
+        $allPeople,
+        $peopleById,
         array $childrenMap,
-        array $femaleNames,
-        array $nameCounts,
-        array &$globalVisited
-    ): array {
-        $generations = [];
-        $maxGeneration = 1;
-        $totalMembers = 0;
+        array $subtreeCounts,
+        array &$sheets,
+        array &$personSheetMap,
+        ?int $fromSheet = null
+    ): int {
+        $sheetNumber = count($sheets) + 1;
+        $totalSub = $subtreeCounts[$startPerson->id] ?? 1;
 
-        $queue = [[
-            'person' => $root,
-            'generation' => 1,
-            'code' => '1',
-            'parent_name' => null,
-        ]];
+        $includedIds = [$startPerson->id => true];
+        $sheetChildrenMap = [];
+        $continuationChildIds = [];
 
+        // DFS/BFS terkontrol untuk menentukan cabang mana yang muat pada halaman ini
+        $queue = [['id' => $startPerson->id, 'depth' => 0]];
         while (!empty($queue)) {
-            $item = array_shift($queue);
-            /** @var Person $person */
-            $person = $item['person'];
+            $curr = array_shift($queue);
+            $cid = $curr['id'];
+            $depth = $curr['depth'];
+            $kids = $childrenMap[$cid] ?? [];
 
-            if (isset($globalVisited[$person->id])) {
+            if (empty($kids)) {
                 continue;
             }
-            $globalVisited[$person->id] = true;
 
-            $gen = $item['generation'];
-            $maxGeneration = max($maxGeneration, $gen);
-            $totalMembers++;
+            if ($totalSub <= self::SMALL_TREE_THRESHOLD) {
+                $sheetChildrenMap[$cid] = $kids;
+                foreach ($kids as $k) {
+                    if (!isset($includedIds[$k->id])) {
+                        $includedIds[$k->id] = true;
+                        $queue[] = ['id' => $k->id, 'depth' => $depth + 1];
+                    }
+                }
+                continue;
+            }
 
-            $directChildren = $childrenMap[$person->id] ?? [];
-            $cleanName = mb_strtolower(trim($person->nama_lengkap));
+            $sheetChildrenMap[$cid] = $kids;
+            foreach ($kids as $k) {
+                if (isset($includedIds[$k->id])) {
+                    continue;
+                }
+                $includedIds[$k->id] = true;
 
-            $generations[$gen][] = [
-                'person' => $person,
-                'code' => $item['code'],
-                'generation' => $gen,
-                'nasab' => $this->resolveNasab($person, $femaleNames),
-                'has_duplicate' => ($nameCounts[$cleanName] ?? 0) > 1,
-                'parent_name' => $item['parent_name'],
-                'children_count' => count($directChildren),
-                'spouses' => !empty($person->nama_pasangan)
-                    ? array_values(array_filter(array_map('trim', explode(',', $person->nama_pasangan))))
-                    : [],
-            ];
+                $kKids = $childrenMap[$k->id] ?? [];
+                if (empty($kKids)) {
+                    continue;
+                }
 
-            foreach ($directChildren as $childIdx => $child) {
-                if (!isset($globalVisited[$child->id])) {
-                    $queue[] = [
-                        'person' => $child,
-                        'generation' => $gen + 1,
-                        'code' => $item['code'] . '.' . ($childIdx + 1),
-                        'parent_name' => $person->nama_lengkap,
-                    ];
+                $kSub = $subtreeCounts[$k->id] ?? 1;
+                $fitsInline = ($kSub <= self::INLINE_SUBTREE_LIMIT
+                        && (count($includedIds) + $kSub - 1) <= self::MAX_NODES_PER_SHEET
+                        && $depth < 4)
+                    || ($depth < 2 && count($kKids) === 1 && count($includedIds) < 28);
+
+                if ($fitsInline) {
+                    $queue[] = ['id' => $k->id, 'depth' => $depth + 1];
+                } else {
+                    $continuationChildIds[] = $k->id;
                 }
             }
         }
 
-        ksort($generations);
+        foreach (array_keys($includedIds) as $pid) {
+            // Prioritaskan halaman paling awal tempat tokoh menjadi fokus atau pertama kali muncul dengan keturunannya
+            if (!isset($personSheetMap[$pid]) || $pid === $startPerson->id) {
+                $personSheetMap[$pid] = $sheetNumber;
+            }
+        }
 
-        return [
-            'root' => $root,
-            'generations' => $generations,
-            'max_generation' => $maxGeneration,
-            'total_members' => $totalMembers,
+        $branchTypeMap = $this->buildBranchTypes($sheetChildrenMap);
+
+        // Pesan slot halaman di array dulu agar nomor urut halaman tetap sesuai urutan DFS
+        $sheetSlotIndex = count($sheets);
+        $sheets[$sheetSlotIndex] = [
+            'number' => $sheetNumber,
+            'root' => $startPerson,
+            'top_root' => $topRoot,
+            'from_sheet' => $fromSheet,
+            'node_count' => count($includedIds),
+            'children_map' => $sheetChildrenMap,
+            'branch_type_map' => $branchTypeMap,
+            'continuation_map' => [],
         ];
+
+        $continuationMap = [];
+        foreach ($continuationChildIds as $contId) {
+            $contPerson = $peopleById->get($contId);
+            if ($contPerson) {
+                $targetSheet = $this->collectSheetsForRoot(
+                    $topRoot,
+                    $contPerson,
+                    $allPeople,
+                    $peopleById,
+                    $childrenMap,
+                    $subtreeCounts,
+                    $sheets,
+                    $personSheetMap,
+                    $sheetNumber
+                );
+                $continuationMap[$contId] = $targetSheet;
+            }
+        }
+
+        $sheets[$sheetSlotIndex]['continuation_map'] = $continuationMap;
+
+        return $sheetNumber;
     }
 
     /**
-     * Menentukan teks nasab sesuai syariat Islam (Bin/binti wajib kepada ayah laki-laki).
+     * Menghitung jumlah anggota dalam subtree (aman dari siklus).
      *
-     * @param array<string, bool> $femaleNames
+     * @param array<int, array<int, Person>> $childrenMap
+     * @param array<int, int> $cache
+     * @param array<int, bool> $seen
      */
-    private function resolveNasab(Person $person, array $femaleNames): ?string
+    private function countSubtree(int $personId, array &$childrenMap, array &$cache, array $seen = []): int
     {
-        $partikel = ($person->jenis_kelamin === 'P') ? 'binti' : 'Bin';
+        if (isset($cache[$personId])) {
+            return $cache[$personId];
+        }
+        if (isset($seen[$personId])) {
+            return 0;
+        }
+        $seen[$personId] = true;
 
-        if ($person->father && $person->father->jenis_kelamin === 'L' && !empty($person->father->nama_lengkap)) {
-            return "{$partikel} {$person->father->nama_lengkap}";
+        $count = 1;
+        foreach ($childrenMap[$personId] ?? [] as $child) {
+            $count += $this->countSubtree($child->id, $childrenMap, $cache, $seen);
         }
 
-        if (!$person->father && $person->mother && !empty($person->mother->nama_pasangan)) {
-            $spouses = array_values(array_filter(array_map('trim', explode(',', $person->mother->nama_pasangan))));
-            if (count($spouses) === 1) {
-                $suami = $spouses[0];
-                if (!isset($femaleNames[mb_strtolower($suami)])) {
-                    return "{$partikel} {$suami}";
+        return $cache[$personId] = $count;
+    }
+
+    /**
+     * Menentukan tipe percabangan per node (none, single, vertical_stack, horizontal).
+     *
+     * @param array<int, array<int, Person>> $childrenMap
+     * @return array<int, string>
+     */
+    private function buildBranchTypes(array $childrenMap): array
+    {
+        $branchTypeMap = [];
+
+        foreach ($childrenMap as $parentId => $kids) {
+            $count = count($kids);
+            if ($count === 0) {
+                $branchTypeMap[$parentId] = 'none';
+            } elseif ($count === 1) {
+                $branchTypeMap[$parentId] = 'single';
+            } else {
+                $anyChildHasKids = false;
+                foreach ($kids as $k) {
+                    if (!empty($childrenMap[$k->id])) {
+                        $anyChildHasKids = true;
+                        break;
+                    }
                 }
+                $branchTypeMap[$parentId] = $anyChildHasKids ? 'horizontal' : 'vertical_stack';
             }
         }
 
-        return null;
+        return $branchTypeMap;
     }
 }
