@@ -8,6 +8,7 @@
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Inter:wght@400;500;600;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 
@@ -168,7 +169,7 @@
         <div class="block md:hidden mb-4">
             <a href="{{ route('home') }}" class="group inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-primary hover:bg-secondary shadow-xs active:scale-95 transition-all min-h-[38px]">
                 <span class="w-5 h-5 rounded-md bg-white/15 flex items-center justify-center text-white group-hover:-translate-x-0.5 transition-transform">
-                    <span class="material-symbols-outlined text-[14px]">arrow_back</span>
+                    <i class="bi bi-chevron-left text-[12px] leading-none"></i>
                 </span>
                 <span>Kembali ke Beranda</span>
             </a>
@@ -452,7 +453,7 @@
                                     </div>
                                     <a href="{{ route('person.trah', $analysis['common_ancestor']->id) }}" class="text-xs text-secondary hover:underline inline-flex items-center gap-1 mt-1 font-medium">
                                         <span>Buka Bagan Trah Leluhur Ini</span>
-                                        <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+                                        <i class="bi bi-chevron-right text-[12px] leading-none"></i>
                                     </a>
                                 </div>
                             @else
@@ -517,7 +518,7 @@
                                             <div class="flex items-center gap-2.5 sm:gap-3 pl-4 sm:pl-5 my-0.5">
                                                 <div class="w-0.5 h-5 bg-outline-variant"></div>
                                                 <div class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-surface-container rounded-md text-[10px] sm:text-[11px] text-on-surface-variant font-medium border border-outline-variant/50">
-                                                    <span class="material-symbols-outlined text-[13px] text-secondary">arrow_downward</span>
+                                                    <i class="bi bi-chevron-down text-[11px] text-secondary leading-none"></i>
                                                     <span>{{ $analysis['breadcrumbs'][$idx + 1]['transition_text'] ?? 'Terhubung ke' }}</span>
                                                 </div>
                                             </div>

@@ -6,7 +6,7 @@
         <div class="mb-1">
             <a href="{{ route('home') }}" class="group inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-primary hover:bg-secondary shadow-xs active:scale-95 transition-all">
                 <span class="w-5 h-5 rounded-md bg-white/15 flex items-center justify-center text-white group-hover:-translate-x-0.5 transition-transform">
-                    <span class="material-symbols-outlined text-[14px]">arrow_back</span>
+                    <i class="bi bi-chevron-left text-[12px] leading-none"></i>
                 </span>
                 <span>Kembali ke Beranda Situs</span>
             </a>
@@ -104,7 +104,7 @@
                 <div class="bg-surface-container-low p-3.5 sm:p-4 rounded-xl border border-outline-variant/60 space-y-3">
                     <div class="flex items-start gap-2.5">
                         <span class="w-5 h-5 rounded-md bg-primary text-white font-bold flex items-center justify-center text-[10px] shrink-0 mt-0.5">
-                            <span class="material-symbols-outlined text-[13px]">arrow_downward</span>
+                            <i class="bi bi-chevron-down text-[11px] leading-none"></i>
                         </span>
                         <div class="text-xs text-on-surface-variant leading-relaxed">
                             <strong class="text-primary block font-bold">1. Dari Leluhur Utama ke Bawah (Top-Down)</strong>
@@ -114,7 +114,7 @@
                     <div class="h-px bg-outline-variant/40"></div>
                     <div class="flex items-start gap-2.5">
                         <span class="w-5 h-5 rounded-md bg-secondary text-white font-bold flex items-center justify-center text-[10px] shrink-0 mt-0.5">
-                            <span class="material-symbols-outlined text-[13px]">arrow_upward</span>
+                            <i class="bi bi-chevron-up text-[11px] leading-none"></i>
                         </span>
                         <div class="text-xs text-on-surface-variant leading-relaxed">
                             <strong class="text-secondary block font-bold">2. Dari Generasi Terakhir ke Atas (Bottom-Up)</strong>
@@ -136,7 +136,7 @@
                     Aktivitas Sistem Terbaru
                 </h3>
                 <a href="{{ route('admin.logs.index') }}" class="text-xs text-secondary hover:underline font-bold flex items-center gap-1">
-                    Lihat Semua Log <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+                    Lihat Semua Log <i class="bi bi-chevron-right text-[12px] leading-none"></i>
                 </a>
             </div>
             <div class="divide-y divide-outline-variant/30 text-xs">

@@ -131,8 +131,9 @@
                                 <div><span class="font-medium text-outline">Nama Ibu:</span> {{ $res->nama_ibu_non_raja ?? ($res->mother->nama_lengkap ?? '-') }}</div>
                             </div>
                         </div>
-                        <span class="inline-flex items-center justify-center self-start sm:self-center px-4 py-2 bg-primary text-white text-xs font-semibold rounded-full shrink-0 transition-colors group-hover:bg-secondary min-h-[36px]">
-                            Buka Profil &nbsp;&rarr;
+                        <span class="inline-flex items-center justify-center gap-1.5 self-start sm:self-center px-4 py-2 bg-primary text-white text-xs font-semibold rounded-full shrink-0 transition-colors group-hover:bg-secondary min-h-[36px]">
+                            <span>Buka Profil</span>
+                            <i class="bi bi-chevron-right text-[11px] leading-none"></i>
                         </span>
                     </div>
                 </a>
@@ -212,7 +213,7 @@
                         </span>
                         <a class="text-secondary font-bold inline-flex items-center gap-1 hover:underline py-1" href="{{ route('person.trah', $ru->id) }}">
                             <span>Lihat Pohon</span>
-                            <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+                            <i class="bi bi-chevron-right text-[12px] leading-none"></i>
                         </a>
                     </div>
                 </div>

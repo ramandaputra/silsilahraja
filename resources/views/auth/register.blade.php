@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <script id="tailwind-config">
       tailwind.config = {
@@ -145,7 +146,7 @@
 
                     <button class="w-full bg-primary text-on-primary py-sm rounded-lg font-headline-md text-headline-md hover:bg-secondary transition-colors flex items-center justify-center gap-xs mt-md shadow-sm" type="submit">
                         <span>Daftar Sekarang</span>
-                        <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+                        <i class="bi bi-chevron-right text-base leading-none"></i>
                     </button>
                 </form>
             </div>

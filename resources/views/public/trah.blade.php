@@ -424,7 +424,7 @@
             <!-- Baris 1: Tombol Navigasi Cepat Seimbang 3 Kolom -->
             <div class="grid grid-cols-3 gap-2">
                 <a href="{{ route('person.detail', $person->id) }}" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-bold text-white bg-primary hover:bg-secondary shadow-xs active:scale-95 transition-all min-h-[38px]">
-                    <span class="material-symbols-outlined text-[15px]">arrow_back</span>
+                    <i class="bi bi-chevron-left text-[13px] leading-none"></i>
                     <span class="truncate">Profil Tokoh</span>
                 </a>
                 <button type="button" onclick="scrollToActivePerson()" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-bold text-primary bg-white hover:bg-surface-container border border-gray-300 shadow-xs active:scale-95 transition-all min-h-[38px]" title="Gulir Layar Menuju Tokoh Fokus">

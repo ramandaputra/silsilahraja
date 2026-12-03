@@ -7,7 +7,7 @@
             <div>
                 <a href="{{ route('admin.people.index') }}" class="group inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-primary hover:bg-secondary shadow-xs active:scale-95 transition-all">
                     <span class="w-5 h-5 rounded-md bg-white/15 flex items-center justify-center text-white group-hover:-translate-x-0.5 transition-transform">
-                        <span class="material-symbols-outlined text-[14px]">arrow_back</span>
+                        <i class="bi bi-chevron-left text-[12px] leading-none"></i>
                     </span>
                     <span>Kembali ke Daftar Anggota</span>
                 </a>
@@ -129,11 +129,11 @@
                                     <span>Keduanya</span>
                                 </button>
                                 <button type="button" id="btn_edit_mode_parents" onclick="switchEditRelationMode('parents')" class="flex flex-col sm:flex-row items-center justify-center gap-1 py-1.5 px-1 rounded-md transition-all text-on-surface-variant hover:text-primary">
-                                    <span class="material-symbols-outlined text-[14px]">arrow_upward</span>
+                                    <i class="bi bi-chevron-up text-[12px] leading-none"></i>
                                     <span>Orang Tua</span>
                                 </button>
                                 <button type="button" id="btn_edit_mode_children" onclick="switchEditRelationMode('children')" class="flex flex-col sm:flex-row items-center justify-center gap-1 py-1.5 px-1 rounded-md transition-all text-on-surface-variant hover:text-primary">
-                                    <span class="material-symbols-outlined text-[14px]">arrow_downward</span>
+                                    <i class="bi bi-chevron-down text-[12px] leading-none"></i>
                                     <span>Anak</span>
                                 </button>
                             </div>

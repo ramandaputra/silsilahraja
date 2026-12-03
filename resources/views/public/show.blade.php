@@ -160,7 +160,7 @@
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-sm mb-4 sm:mb-lg">
             <a href="{{ route('home') }}" class="group inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold text-white bg-primary hover:bg-secondary shadow-xs active:scale-95 transition-all min-h-[38px]">
                 <span class="w-5 h-5 rounded-md bg-white/15 flex items-center justify-center text-white group-hover:-translate-x-0.5 transition-transform">
-                    <span class="material-symbols-outlined text-[14px]">arrow_back</span>
+                    <i class="bi bi-chevron-left text-[12px] leading-none"></i>
                 </span>
                 <span>Kembali ke Pencarian</span>
             </a>
@@ -216,7 +216,7 @@
                                 @foreach($person->tokoh_nama_sama as $samePerson)
                                     <a href="{{ route('person.detail', $samePerson->id) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white transition-all text-xs font-semibold">
                                         <span>{{ $samePerson->nama_nasab }}</span>
-                                        <span class="material-symbols-outlined text-[13px]">arrow_forward</span>
+                                        <i class="bi bi-chevron-right text-[11px] leading-none"></i>
                                     </a>
                                 @endforeach
                             </div>
@@ -255,7 +255,8 @@
                         
                         <a href="{{ route('person.trah', $person->id) }}" class="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-primary text-white hover:bg-secondary transition-all text-left text-xs sm:text-sm font-bold shadow-sm whitespace-nowrap shrink-0 md:mt-2">
                             <span class="material-symbols-outlined text-base sm:text-lg">account_tree</span>
-                            <span>Bagan Trah &rarr;</span>
+                            <span>Bagan Trah</span>
+                            <i class="bi bi-chevron-right text-xs leading-none"></i>
                         </a>
                     </nav>
                 </div>

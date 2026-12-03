@@ -7,7 +7,7 @@
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 mb-1">
             <a href="{{ route('admin.dashboard') }}" class="group inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-primary hover:bg-secondary shadow-xs active:scale-95 transition-all self-start">
                 <span class="w-5 h-5 rounded-md bg-white/15 flex items-center justify-center text-white group-hover:-translate-x-0.5 transition-transform">
-                    <span class="material-symbols-outlined text-[14px]">arrow_back</span>
+                    <i class="bi bi-chevron-left text-[12px] leading-none"></i>
                 </span>
                 <span>Kembali ke Dashboard</span>
             </a>
@@ -118,11 +118,11 @@
                                     <div class="inline-flex items-center gap-1 opacity-100 sm:opacity-85 sm:group-hover:opacity-100 transition-opacity">
                                         <!-- Tambah Orang Tua (Alur ke Atas) -->
                                         <a href="{{ route('admin.people.create', ['as_parent_of' => $person->id]) }}" class="p-1.5 hover:bg-secondary/15 text-secondary rounded-lg transition-colors" title="Tambah Orang Tua / Leluhur ke Atas">
-                                            <span class="material-symbols-outlined text-[18px] block">arrow_upward</span>
+                                            <i class="bi bi-chevron-up text-[15px] block leading-none"></i>
                                         </a>
                                         <!-- Tambah Anak (Alur ke Bawah) -->
                                         <a href="{{ route('admin.people.create', ['as_child_of' => $person->id]) }}" class="p-1.5 hover:bg-primary/15 text-primary rounded-lg transition-colors" title="Tambah Keturunan / Anak ke Bawah">
-                                            <span class="material-symbols-outlined text-[18px] block">arrow_downward</span>
+                                            <i class="bi bi-chevron-down text-[15px] block leading-none"></i>
                                         </a>
                                         <!-- Edit -->
                                         <a href="{{ route('admin.people.edit', $person->id) }}" class="p-1.5 hover:bg-primary-fixed text-primary rounded-lg transition-colors" title="Edit Data">
@@ -157,17 +157,17 @@
                 </p>
                 <div class="flex items-center gap-1.5">
                     @if ($people->onFirstPage())
-                        <span class="p-1 border border-outline-variant rounded-lg text-outline cursor-not-allowed"><span class="material-symbols-outlined text-[18px] block">chevron_left</span></span>
+                        <span class="p-1.5 border border-outline-variant rounded-lg text-outline cursor-not-allowed"><i class="bi bi-chevron-left text-[14px] block leading-none"></i></span>
                     @else
-                        <a href="{{ $people->previousPageUrl() }}" class="p-1 border border-outline-variant rounded-lg hover:bg-surface text-on-surface-variant"><span class="material-symbols-outlined text-[18px] block">chevron_left</span></a>
+                        <a href="{{ $people->previousPageUrl() }}" class="p-1.5 border border-outline-variant rounded-lg hover:bg-surface text-on-surface-variant"><i class="bi bi-chevron-left text-[14px] block leading-none"></i></a>
                     @endif
 
                     <span class="font-label-md px-3 text-on-surface font-semibold">Halaman {{ $people->currentPage() }}</span>
 
                     @if ($people->hasMorePages())
-                        <a href="{{ $people->nextPageUrl() }}" class="p-1 border border-outline-variant rounded-lg hover:bg-surface text-on-surface-variant"><span class="material-symbols-outlined text-[18px] block">chevron_right</span></a>
+                        <a href="{{ $people->nextPageUrl() }}" class="p-1.5 border border-outline-variant rounded-lg hover:bg-surface text-on-surface-variant"><i class="bi bi-chevron-right text-[14px] block leading-none"></i></a>
                     @else
-                        <span class="p-1 border border-outline-variant rounded-lg text-outline cursor-not-allowed"><span class="material-symbols-outlined text-[18px] block">chevron_right</span></span>
+                        <span class="p-1.5 border border-outline-variant rounded-lg text-outline cursor-not-allowed"><i class="bi bi-chevron-right text-[14px] block leading-none"></i></span>
                     @endif
                 </div>
             </div>

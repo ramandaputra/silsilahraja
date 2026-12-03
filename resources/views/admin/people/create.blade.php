@@ -8,7 +8,7 @@
             <div>
                 <a href="{{ route('admin.people.index') }}" class="group inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-primary hover:bg-secondary shadow-xs active:scale-95 transition-all">
                     <span class="w-5 h-5 rounded-md bg-white/15 flex items-center justify-center text-white group-hover:-translate-x-0.5 transition-transform">
-                        <span class="material-symbols-outlined text-[14px]">arrow_back</span>
+                        <i class="bi bi-chevron-left text-[12px] leading-none"></i>
                     </span>
                     <span>Kembali ke Daftar</span>
                 </a>
@@ -22,7 +22,7 @@
         @if(isset($prefilledChild) && $prefilledChild)
             <!-- Banner Penambahan Generasi Terakhir ke Atas (Bottom-Up) -->
             <div class="bg-secondary/10 border-2 border-secondary/30 text-secondary p-3.5 sm:p-4 rounded-xl flex items-center gap-3 shadow-xs">
-                <span class="material-symbols-outlined text-2xl text-secondary shrink-0">arrow_upward</span>
+                <i class="bi bi-chevron-up text-xl text-secondary shrink-0 leading-none"></i>
                 <div class="text-xs sm:text-sm">
                     <span class="font-bold block text-primary">Mode Penambahan: Generasi Terakhir ke Atas (Bottom-Up)</span>
                     <span>Anda sedang menambahkan <strong>Orang Tua / Leluhur</strong> untuk: <strong class="text-secondary">{{ $prefilledChild->nama_nasab }}</strong>. Tokoh ini otomatis terhubung sebagai orang tuanya saat disimpan.</span>
@@ -31,7 +31,7 @@
         @elseif(isset($prefilledParent) && $prefilledParent)
             <!-- Banner Penambahan Leluhur ke Bawah (Top-Down) -->
             <div class="bg-primary/10 border-2 border-primary/30 text-primary p-3.5 sm:p-4 rounded-xl flex items-center gap-3 shadow-xs">
-                <span class="material-symbols-outlined text-2xl text-primary shrink-0">arrow_downward</span>
+                <i class="bi bi-chevron-down text-xl text-primary shrink-0 leading-none"></i>
                 <div class="text-xs sm:text-sm">
                     <span class="font-bold block">Mode Penambahan: Leluhur ke Bawah (Top-Down)</span>
                     <span>Anda sedang menambahkan <strong>Anak / Keturunan</strong> dari: <strong class="text-secondary">{{ $prefilledParent->nama_nasab }}</strong>.</span>
@@ -160,11 +160,11 @@
                             <label class="font-label-md text-[11px] font-bold text-primary uppercase tracking-wider block">Arah Alur Silsilah</label>
                             <div class="grid grid-cols-3 gap-1 p-1 bg-surface-container-high rounded-lg text-[11px] font-semibold text-center">
                                 <button type="button" id="btn_mode_top_down" onclick="switchRelationMode('top_down')" class="flex flex-col sm:flex-row items-center justify-center gap-1 py-1.5 px-1 rounded-md transition-all text-white bg-primary shadow-xs font-bold">
-                                    <span class="material-symbols-outlined text-[14px]">arrow_downward</span>
+                                    <i class="bi bi-chevron-down text-[12px] leading-none"></i>
                                     <span>Ke Bawah</span>
                                 </button>
                                 <button type="button" id="btn_mode_bottom_up" onclick="switchRelationMode('bottom_up')" class="flex flex-col sm:flex-row items-center justify-center gap-1 py-1.5 px-1 rounded-md transition-all text-on-surface-variant hover:text-primary">
-                                    <span class="material-symbols-outlined text-[14px]">arrow_upward</span>
+                                    <i class="bi bi-chevron-up text-[12px] leading-none"></i>
                                     <span>Ke Atas</span>
                                 </button>
                                 <button type="button" id="btn_mode_both" onclick="switchRelationMode('both')" class="flex flex-col sm:flex-row items-center justify-center gap-1 py-1.5 px-1 rounded-md transition-all text-on-surface-variant hover:text-primary">
