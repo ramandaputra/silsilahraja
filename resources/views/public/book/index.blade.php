@@ -1305,6 +1305,20 @@
         window.addEventListener('resize', () => {
             if (autoFitActive) fitBookTreeToScreen();
         });
+
+        let hasTriggeredAutoDownload = false;
+        window.addEventListener('load', () => {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('download') === '1' && !hasTriggeredAutoDownload) {
+                hasTriggeredAutoDownload = true;
+                const triggerPrint = () => setTimeout(printBookSheets, 250);
+                if (document.fonts && document.fonts.ready) {
+                    document.fonts.ready.then(triggerPrint);
+                } else {
+                    triggerPrint();
+                }
+            }
+        });
     </script>
 </body>
 </html>

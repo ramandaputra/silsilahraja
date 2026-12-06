@@ -161,18 +161,73 @@
                 </p>
             </div>
             <div class="md:col-span-5 md:sticky md:top-24">
-                <div class="bg-surface-container-low p-5 sm:p-lg border border-outline-variant rounded-xl shadow-sm">
-                    <h3 class="text-base sm:text-lg font-bold text-secondary mb-sm border-b border-outline-variant/60 pb-xs tracking-wide">Pilar Pelestarian</h3>
-                    <ul class="space-y-sm">
-                        <li class="flex gap-2 items-start text-on-surface-variant">
-                            <span class="material-symbols-outlined text-secondary text-xl shrink-0 mt-0.5">check_circle</span>
-                            <span class="text-sm sm:text-base">Sistem Kekerabatan Adat Melayu Riau</span>
-                        </li>
-                        <li class="flex gap-2 items-start text-on-surface-variant">
-                            <span class="material-symbols-outlined text-secondary text-xl shrink-0 mt-0.5">check_circle</span>
-                            <span class="text-sm sm:text-base">Visualisasi Garis Keturunan & Trah</span>
-                        </li>
-                    </ul>
+                <div class="bg-white border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+                    <!-- Header Kartu Pratinjau Buku -->
+                    <div class="px-4 py-3 bg-surface-container-low border-b border-outline-variant/70 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="material-symbols-outlined text-secondary text-[20px] shrink-0">menu_book</span>
+                            <h3 class="text-sm sm:text-base font-bold text-primary truncate">Buku Silsilah Digital</h3>
+                        </div>
+                        <span class="px-2 py-0.5 rounded bg-primary/10 text-primary text-[10px] font-mono font-bold shrink-0">E-BOOK A4</span>
+                    </div>
+
+                    <!-- Pratinjau Mini Halaman Buku (Klik untuk Membaca) -->
+                    <a href="{{ route('book.index') }}" class="block bg-[#dadce0] p-4 sm:p-5 group hover:bg-[#d2d5da] transition-colors" title="Buka Pratinjau Buku Silsilah">
+                        <div class="bg-white border border-[#c4c7cc] rounded-[3px] shadow-[0_3px_10px_rgba(60,64,67,0.16)] p-3.5 relative transition-transform duration-200 group-hover:-translate-y-0.5">
+                            <div class="pointer-events-none absolute inset-y-0 left-0 w-2.5 bg-gradient-to-r from-black/[0.04] to-transparent"></div>
+                            <div class="flex items-center justify-between gap-2 border-b border-gray-200 pb-1.5 mb-2.5">
+                                <span class="font-serif font-extrabold text-[10px] tracking-wide uppercase text-gray-900 truncate">
+                                    ZURIAT KESULTANAN RIAU-LINGGA
+                                </span>
+                                <span class="font-mono text-[9px] font-bold text-gray-500 shrink-0">E-Book</span>
+                            </div>
+
+                            <!-- Miniatur Bagan Pohon Silsilah -->
+                            <div class="py-1 flex justify-center">
+                                <svg viewBox="0 0 240 88" class="w-full max-w-[230px] h-auto" aria-hidden="true">
+                                    <!-- Garis penghubung bagan -->
+                                    <line x1="120" y1="20" x2="120" y2="38" stroke="#111827" stroke-width="1.4"/>
+                                    <line x1="42" y1="38" x2="198" y2="38" stroke="#111827" stroke-width="1.4"/>
+                                    <line x1="42" y1="38" x2="42" y2="48" stroke="#111827" stroke-width="1.4"/>
+                                    <line x1="120" y1="38" x2="120" y2="48" stroke="#111827" stroke-width="1.4"/>
+                                    <line x1="198" y1="38" x2="198" y2="48" stroke="#111827" stroke-width="1.4"/>
+                                    <!-- Root node -->
+                                    <rect x="78" y="4" width="84" height="16" rx="3" fill="#001e40"/>
+                                    <rect x="88" y="10" width="64" height="4" rx="1.5" fill="#ffffff" opacity="0.9"/>
+                                    <!-- Child nodes -->
+                                    <rect x="14" y="48" width="56" height="14" rx="2.5" fill="#f1f5f9" stroke="#cbd5e1"/>
+                                    <rect x="21" y="53" width="42" height="3.5" rx="1" fill="#001e40"/>
+                                    <rect x="92" y="48" width="56" height="14" rx="2.5" fill="#eff6ff" stroke="#93c5fd"/>
+                                    <rect x="99" y="53" width="42" height="3.5" rx="1" fill="#0059bb"/>
+                                    <rect x="170" y="48" width="56" height="14" rx="2.5" fill="#f1f5f9" stroke="#cbd5e1"/>
+                                    <rect x="177" y="53" width="42" height="3.5" rx="1" fill="#001e40"/>
+                                    <!-- Sub-leaves -->
+                                    <line x1="120" y1="62" x2="120" y2="71" stroke="#111827" stroke-width="1.2"/>
+                                    <rect x="96" y="71" width="48" height="11" rx="2" fill="#f8fafc" stroke="#cbd5e1"/>
+                                    <rect x="103" y="75" width="34" height="3" rx="1" fill="#475569"/>
+                                </svg>
+                            </div>
+
+                            <div class="mt-2 pt-1.5 border-t border-gray-200 flex items-center justify-between text-[10px] font-mono text-gray-600">
+                                <span>{{ $totalLeluhur }} Trah &bull; {{ $totalNodes }} Tokoh</span>
+                                <span class="text-secondary font-bold inline-flex items-center gap-0.5 group-hover:underline">
+                                    <span>Baca</span>
+                                    <i class="bi bi-chevron-right text-[10px] leading-none"></i>
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+
+                    <!-- Keterangan Ringkas & Button Download PDF di Bawah Card -->
+                    <div class="p-4 bg-white border-t border-outline-variant/60 space-y-2.5">
+                        <p class="text-xs text-on-surface-variant leading-relaxed">
+                            Rekap seluruh garis keturunan trah Kesultanan Riau-Lingga dalam format e-book siap cetak A4.
+                        </p>
+                        <a href="{{ route('book.index', ['download' => 1]) }}" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-primary hover:bg-secondary text-white text-xs sm:text-sm font-bold shadow-xs active:scale-[0.98] transition-all">
+                            <span class="material-symbols-outlined text-[18px]">download</span>
+                            <span>Download Buku Silsilah (PDF)</span>
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
