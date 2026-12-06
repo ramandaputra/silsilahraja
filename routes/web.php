@@ -38,6 +38,7 @@ Route::get('/cari-relasi', [RelationController::class, 'index'])->name('relation
 Route::get('/proses-relasi', [RelationController::class, 'process'])->name('relation.process');
 
 Route::get('/buku-silsilah', [BookController::class, 'index'])->name('book.index');
+Route::get('/buku-silsilah/download', [BookController::class, 'download'])->name('book.download');
 
 Route::get('/tentang-kami', [AboutController::class, 'index'])->name('about');
 

@@ -223,7 +223,7 @@
                         <p class="text-xs text-on-surface-variant leading-relaxed">
                             Rekap seluruh garis keturunan trah Kesultanan Riau-Lingga dalam format e-book siap cetak A4.
                         </p>
-                        <a href="{{ route('book.index', ['download' => 1]) }}" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-primary hover:bg-secondary text-white text-xs sm:text-sm font-bold shadow-xs active:scale-[0.98] transition-all">
+                        <a href="{{ route('book.download') }}" download="Buku-Silsilah-Kesultanan-Riau-Lingga.pdf" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-primary hover:bg-secondary text-white text-xs sm:text-sm font-bold shadow-xs active:scale-[0.98] transition-all">
                             <span class="material-symbols-outlined text-[18px]">download</span>
                             <span>Download Buku Silsilah (PDF)</span>
                         </a>

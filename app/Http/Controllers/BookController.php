@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Person;
+use App\Services\BookPdfService;
+use Illuminate\Http\Response;
 
 class BookController extends Controller
 {
@@ -16,6 +18,31 @@ class BookController extends Controller
      * yang merekap seluruh bagan trah menjadi lembar-lembar A4 siap cetak.
      */
     public function index()
+    {
+        return view('public.book.index', $this->buildBookData());
+    }
+
+    /**
+     * Menghasilkan dan mengunduh file PDF Buku Silsilah secara langsung tanpa preview.
+     */
+    public function download(BookPdfService $pdfService): Response
+    {
+        $data = $this->buildBookData();
+        $pdfBinary = $pdfService->render($data['sheets'], $data['totalSheets']);
+
+        return response($pdfBinary, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="Buku-Silsilah-Kesultanan-Riau-Lingga.pdf"',
+            'Cache-Control' => 'private, max-age=0, must-revalidate',
+        ]);
+    }
+
+    /**
+     * Menyusun seluruh lembar bagan trah dan indeks pencarian buku secara konsisten.
+     *
+     * @return array<string, mixed>
+     */
+    private function buildBookData(): array
     {
         $allPeople = Person::with(['father', 'mother'])
             ->orderBy('tanggal_lahir', 'asc')
@@ -92,14 +119,14 @@ class BookController extends Controller
             ];
         }
 
-        return view('public.book.index', compact(
+        return compact(
             'sheets',
             'totalSheets',
             'totalPeople',
             'totalRoots',
             'peopleById',
             'searchIndex'
-        ));
+        );
     }
 
     /**
