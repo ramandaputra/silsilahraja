@@ -710,7 +710,7 @@
                                         <span class="book-print-timestamp hidden print:inline">Dicetak pada: {{ \Carbon\Carbon::now()->translatedFormat('d F Y, H:i') }} WIB</span>
                                     </div>
                                 </div>
-                                <div class="text-[11px] print:text-[14px] font-mono font-bold text-gray-500 shrink-0">
+                                <div class="text-[11px] print:text-[14px] font-mono font-bold text-gray-500 shrink-0 tabular-nums">
                                     Halaman {{ $sheet['number'] }} / {{ $totalSheets }}
                                 </div>
                             </div>
@@ -765,21 +765,23 @@
                 <div id="gb-progress-fill" class="h-full bg-secondary transition-all duration-200" style="width: {{ $totalSheets > 0 ? round(100 / $totalSheets, 2) : 100 }}%;"></div>
             </div>
 
-            <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-2.5">
-                <!-- Info Halaman Aktif Ringkas -->
-                <div id="gb-active-sheet-status" class="hidden lg:block text-xs font-medium text-[#5f6368] truncate max-w-xs">
-                    {{ !empty($sheets[0]) ? 'ZURIAT ' . strtoupper($sheets[0]['root']->nama_lengkap) : 'Buku Silsilah' }}
+            <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2.5 grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-2.5">
+                <!-- Info Halaman Aktif Ringkas (Kolom Kiri Seimbang) -->
+                <div class="hidden sm:flex items-center min-w-0 justify-self-start">
+                    <div id="gb-active-sheet-status" class="hidden lg:block text-xs font-medium text-[#5f6368] truncate max-w-xs">
+                        {{ !empty($sheets[0]) ? 'ZURIAT ' . strtoupper($sheets[0]['root']->nama_lengkap) : 'Buku Silsilah' }}
+                    </div>
                 </div>
 
-                <!-- Navigasi Pindah Halaman Chevron Saja -->
+                <!-- Navigasi Pindah Halaman Chevron Saja (Terkunci di Tengah) -->
                 @if($totalSheets > 1)
-                    <div class="flex items-center justify-center gap-2">
+                    <div class="flex items-center justify-center gap-2 justify-self-center">
                         <button type="button" id="ebook-prev-bottom" onclick="prevBookSheet()" class="w-10 h-10 inline-flex items-center justify-center rounded-full border border-[#dadce0] bg-white text-primary hover:bg-[#f1f3f4] disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition-all cursor-pointer" title="Halaman Sebelumnya" aria-label="Halaman Sebelumnya">
                             <i class="bi bi-chevron-left text-base leading-none"></i>
                         </button>
 
-                        <span id="ebook-page-bottom" class="px-4 py-2 rounded-full bg-[#f1f3f4] text-xs font-mono font-bold text-[#202124] select-none">
-                            Halaman 1 dari {{ $totalSheets }}
+                        <span id="ebook-page-bottom" class="px-4 py-2 min-w-[128px] text-center tabular-nums rounded-full bg-[#f1f3f4] text-xs font-mono font-bold text-[#202124] select-none">
+                            Halaman 1 / {{ $totalSheets }}
                         </span>
 
                         <button type="button" id="ebook-next-bottom" onclick="nextBookSheet()" class="w-10 h-10 inline-flex items-center justify-center rounded-full border border-primary bg-primary text-white hover:bg-secondary hover:border-secondary disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition-all cursor-pointer" title="Halaman Berikutnya" aria-label="Halaman Berikutnya">
@@ -787,14 +789,18 @@
                         </button>
                     </div>
                 @else
-                    <div class="text-xs font-mono font-semibold text-[#5f6368]">Halaman 1 dari 1</div>
+                    <div class="justify-self-center px-4 py-2 min-w-[128px] text-center tabular-nums rounded-full bg-[#f1f3f4] text-xs font-mono font-bold text-[#202124] select-none">
+                        Halaman 1 / 1
+                    </div>
                 @endif
 
-                <!-- Tombol Cetak Bawah -->
-                <button type="button" onclick="printBookSheets()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[40px] rounded-full text-xs font-bold text-white bg-primary hover:bg-secondary shadow-xs active:scale-95 transition-all cursor-pointer" title="Cetak atau Simpan Semua Trah ke PDF A4">
-                    <span class="material-symbols-outlined text-[16px]">print</span>
-                    <span>Cetak Semua PDF</span>
-                </button>
+                <!-- Tombol Cetak Bawah (Kolom Kanan) -->
+                <div class="w-full sm:w-auto sm:justify-self-end flex justify-end">
+                    <button type="button" onclick="printBookSheets()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[40px] rounded-full text-xs font-bold text-white bg-primary hover:bg-secondary shadow-xs active:scale-95 transition-all cursor-pointer" title="Cetak atau Simpan Semua Trah ke PDF A4">
+                        <span class="material-symbols-outlined text-[16px]">print</span>
+                        <span>Cetak Semua PDF</span>
+                    </button>
+                </div>
             </div>
         </div>
     </main>
@@ -853,7 +859,7 @@
             });
 
             const bottomLabel = document.getElementById('ebook-page-bottom');
-            if (bottomLabel) bottomLabel.textContent = `Halaman ${activeSheetNumber} dari ${TOTAL_SHEETS}`;
+            if (bottomLabel) bottomLabel.textContent = `Halaman ${activeSheetNumber} / ${TOTAL_SHEETS}`;
 
             const statusLabel = document.getElementById('gb-active-sheet-status');
             if (statusLabel && activeTitle) statusLabel.textContent = activeTitle;
