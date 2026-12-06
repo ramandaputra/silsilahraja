@@ -1,15 +1,44 @@
 <x-app-layout>
     @slot('page-title') Dashboard Utama @endslot
 
+    @php
+        $totalPeople = \App\Models\Person::count();
+        $maleCount = \App\Models\Person::where('jenis_kelamin', 'L')->count();
+        $femaleCount = \App\Models\Person::where('jenis_kelamin', 'P')->count();
+        $latestMembers = \App\Models\Person::with(['father', 'mother'])
+            ->latest()
+            ->orderByDesc('id')
+            ->take(15)
+            ->get();
+        if ($latestMembers->isNotEmpty()) {
+            $latestMembers->first()->has_duplicate_name;
+        }
+    @endphp
+
     <div class="space-y-4 sm:space-y-6">
-        <!-- Tombol Kembali -->
-        <div class="mb-1">
-            <a href="{{ route('home') }}" class="group inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-primary hover:bg-secondary shadow-xs active:scale-95 transition-all">
+        <!-- Bilah Kembali & Tombol Aksi Cepat Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-1">
+            <a href="{{ route('home') }}" class="group inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-primary hover:bg-secondary shadow-xs active:scale-95 transition-all self-start">
                 <span class="w-5 h-5 rounded-md bg-white/15 flex items-center justify-center text-white group-hover:-translate-x-0.5 transition-transform">
                     <i class="bi bi-chevron-left text-[12px] leading-none"></i>
                 </span>
                 <span>Kembali ke Beranda Situs</span>
             </a>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('admin.people.create') }}" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] bg-secondary hover:bg-primary text-white rounded-lg text-xs font-bold shadow-xs active:scale-95 transition-all">
+                    <span class="material-symbols-outlined text-[16px]">person_add</span>
+                    <span>Tambah Tokoh</span>
+                </a>
+                <a href="{{ route('admin.people.index') }}" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] bg-white border border-outline-variant text-primary hover:bg-surface-container-low rounded-lg text-xs font-bold shadow-xs active:scale-95 transition-all">
+                    <span class="material-symbols-outlined text-[16px]">groups</span>
+                    <span>Data Anggota</span>
+                </a>
+                <a href="{{ route('book.index') }}" target="_blank" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] bg-white border border-outline-variant text-primary hover:bg-surface-container-low rounded-lg text-xs font-bold shadow-xs active:scale-95 transition-all">
+                    <span class="material-symbols-outlined text-[16px]">menu_book</span>
+                    <span>Buku Silsilah</span>
+                </a>
+            </div>
         </div>
         <div class="bento-card bg-gradient-to-r from-surface-container-lowest to-surface-container-low p-4 sm:p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 md:gap-6 border-l-4 border-primary">
             <div class="space-y-1.5 sm:space-y-2">
@@ -28,7 +57,7 @@
                 <div class="flex justify-between items-start gap-2">
                     <div class="space-y-1">
                         <span class="font-label-md text-[11px] sm:text-xs font-bold text-outline uppercase tracking-wider block">Total Anggota Silsilah</span>
-                        <h2 class="font-headline-lg text-3xl sm:text-4xl font-black text-primary tracking-tight group-hover:scale-105 transition-transform origin-left">{{ \App\Models\Person::count() }}</h2>
+                        <h2 class="font-headline-lg text-3xl sm:text-4xl font-black text-primary tracking-tight group-hover:scale-105 transition-transform origin-left">{{ $totalPeople }}</h2>
                     </div>
                     <div class="bg-primary/10 text-primary p-3 rounded-xl shrink-0">
                         <span class="material-symbols-outlined text-[24px] sm:text-[28px] block">schema</span>
@@ -43,7 +72,7 @@
                 <div class="flex justify-between items-start gap-2">
                     <div class="space-y-1">
                         <span class="font-label-md text-[11px] sm:text-xs font-bold text-outline uppercase tracking-wider flex items-center gap-1"><i class="bi bi-gender-male text-secondary"></i> Tokoh Laki-Laki</span>
-                        <h2 class="font-headline-lg text-3xl sm:text-4xl font-black text-secondary tracking-tight group-hover:scale-105 transition-transform origin-left">{{ \App\Models\Person::where('jenis_kelamin', 'L')->count() }}</h2>
+                        <h2 class="font-headline-lg text-3xl sm:text-4xl font-black text-secondary tracking-tight group-hover:scale-105 transition-transform origin-left">{{ $maleCount }}</h2>
                     </div>
                     <div class="bg-secondary/10 text-secondary p-3 rounded-xl shrink-0">
                         <i class="bi bi-gender-male text-[24px] sm:text-[28px] block"></i>
@@ -58,7 +87,7 @@
                 <div class="flex justify-between items-start gap-2">
                     <div class="space-y-1">
                         <span class="font-label-md text-[11px] sm:text-xs font-bold text-outline uppercase tracking-wider flex items-center gap-1"><i class="bi bi-gender-female text-error"></i> Tokoh Perempuan</span>
-                        <h2 class="font-headline-lg text-3xl sm:text-4xl font-black text-error tracking-tight group-hover:scale-105 transition-transform origin-left">{{ \App\Models\Person::where('jenis_kelamin', 'P')->count() }}</h2>
+                        <h2 class="font-headline-lg text-3xl sm:text-4xl font-black text-error tracking-tight group-hover:scale-105 transition-transform origin-left">{{ $femaleCount }}</h2>
                     </div>
                     <div class="bg-error/10 text-error p-3 rounded-xl shrink-0">
                         <i class="bi bi-gender-female text-[24px] sm:text-[28px] block"></i>
@@ -77,18 +106,42 @@
                         <span class="material-symbols-outlined text-secondary text-[20px]">bolt</span> Akses Cepat Pengelolaan
                     </h5>
                     <p class="font-body-md text-xs sm:text-sm text-on-surface-variant leading-relaxed">
-                        Gunakan jalan pintas di bawah untuk langsung menyunting, menambah, dan menelusuri bagan silsilah keluarga.
+                        Tombol tindakan cepat untuk mengelola data anggota, memantau buku silsilah, serta membuka pengaturan panel.
                     </p>
                 </div>
-                <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
-                    <a href="{{ route('admin.people.index') }}" 
-                       class="flex-1 min-h-[42px] px-4 py-2.5 bg-primary text-white hover:bg-secondary active:scale-[0.98] rounded-xl font-label-md text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all text-center">
-                        <span class="material-symbols-outlined text-[18px]">account_tree</span> Kelola Pohon Silsilah
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                    <a href="{{ route('admin.people.create') }}"
+                       class="min-h-[42px] px-3.5 py-2.5 bg-primary text-white hover:bg-secondary active:scale-[0.98] rounded-xl font-label-md text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all text-center">
+                        <span class="material-symbols-outlined text-[18px]">person_add</span>
+                        <span>Tambah Tokoh Baru</span>
                     </a>
-                    <a href="{{ route('admin.people.create') }}" 
-                       class="flex-1 min-h-[42px] px-4 py-2.5 bg-surface-bright border border-outline text-primary hover:bg-surface-container-low active:scale-[0.98] rounded-xl font-label-md text-xs font-bold flex items-center justify-center gap-2 transition-all text-center">
-                        <span class="material-symbols-outlined text-[18px]">person_add</span> Tambah Tokoh Baru
+                    <a href="{{ route('admin.people.index') }}"
+                       class="min-h-[42px] px-3.5 py-2.5 bg-secondary text-white hover:bg-primary active:scale-[0.98] rounded-xl font-label-md text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all text-center">
+                        <span class="material-symbols-outlined text-[18px]">groups</span>
+                        <span>Semua Data Anggota</span>
                     </a>
+                    <a href="{{ route('book.index') }}" target="_blank"
+                       class="min-h-[42px] px-3.5 py-2.5 bg-surface-bright border border-outline-variant text-primary hover:bg-surface-container-low active:scale-[0.98] rounded-xl font-label-md text-xs font-bold flex items-center justify-center gap-2 transition-all text-center">
+                        <span class="material-symbols-outlined text-[18px] text-secondary">menu_book</span>
+                        <span>Pratinjau Buku Silsilah</span>
+                    </a>
+                    <a href="{{ route('relation.index') }}" target="_blank"
+                       class="min-h-[42px] px-3.5 py-2.5 bg-surface-bright border border-outline-variant text-primary hover:bg-surface-container-low active:scale-[0.98] rounded-xl font-label-md text-xs font-bold flex items-center justify-center gap-2 transition-all text-center">
+                        <span class="material-symbols-outlined text-[18px] text-secondary">device_hub</span>
+                        <span>Cek Relasi Silsilah</span>
+                    </a>
+                    <a href="{{ route('admin.settings.index') }}"
+                       class="min-h-[42px] px-3.5 py-2.5 bg-surface-bright border border-outline-variant text-primary hover:bg-surface-container-low active:scale-[0.98] rounded-xl font-label-md text-xs font-bold flex items-center justify-center gap-2 transition-all text-center {{ auth()->check() && auth()->user()->role === 'superadmin' ? '' : 'sm:col-span-2' }}">
+                        <span class="material-symbols-outlined text-[18px] text-secondary">settings</span>
+                        <span>Pengaturan Aplikasi</span>
+                    </a>
+                    @if(auth()->check() && auth()->user()->role === 'superadmin')
+                    <a href="{{ route('admin.users.index') }}"
+                       class="min-h-[42px] px-3.5 py-2.5 bg-surface-bright border border-outline-variant text-primary hover:bg-surface-container-low active:scale-[0.98] rounded-xl font-label-md text-xs font-bold flex items-center justify-center gap-2 transition-all text-center">
+                        <span class="material-symbols-outlined text-[18px] text-secondary">manage_accounts</span>
+                        <span>Kelola Pengguna</span>
+                    </a>
+                    @endif
                 </div>
             </div>
 
@@ -122,6 +175,145 @@
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <!-- Daftar 15 Anggota Terbaru dari Halaman Data Anggota -->
+        <div class="bento-card overflow-hidden">
+            <div class="px-4 sm:px-6 py-3.5 border-b border-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-surface-container-low">
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-secondary text-[20px]">groups</span>
+                    <h3 class="font-title-lg text-sm sm:text-base font-bold text-primary">
+                        15 Anggota Terbaru
+                    </h3>
+                    <span class="text-xs font-mono text-on-surface-variant">({{ $latestMembers->count() }} / {{ $totalPeople }})</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('admin.people.create') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-secondary text-white rounded-lg text-xs font-bold transition-all">
+                        <span class="material-symbols-outlined text-[15px]">person_add</span>
+                        <span>Tambah Tokoh</span>
+                    </a>
+                    <a href="{{ route('admin.people.index') }}" class="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-outline-variant hover:bg-surface-container text-primary rounded-lg text-xs font-bold transition-all">
+                        <span>Semua Data Anggota</span>
+                        <i class="bi bi-chevron-right text-[11px] leading-none"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto custom-scrollbar">
+                <table class="w-full text-left font-data-table text-sm min-w-[740px]">
+                    <thead class="bg-primary-container/10 text-primary border-b border-outline-variant text-[11px] sm:text-xs font-bold uppercase tracking-wider">
+                        <tr>
+                            <th class="px-4 sm:px-6 py-3">Nama Tokoh</th>
+                            <th class="px-4 sm:px-6 py-3">Jenis Kelamin</th>
+                            <th class="px-4 sm:px-6 py-3">Hubungan Orang Tua</th>
+                            <th class="px-4 sm:px-6 py-3 text-center">Status</th>
+                            <th class="px-4 sm:px-6 py-3 text-right">Aksi Cepat</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-outline-variant/30 text-xs">
+                        @forelse($latestMembers as $person)
+                            <tr class="hover:bg-primary-container/5 transition-colors group">
+                                <td class="px-4 sm:px-6 py-3">
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="w-8 h-8 rounded-lg bg-primary-fixed text-primary flex items-center justify-center font-bold uppercase shrink-0">
+                                            {{ Str::substr($person->nama_lengkap, 0, 1) }}
+                                        </div>
+                                        <div class="min-w-0">
+                                            <div class="flex items-center gap-1.5 flex-wrap">
+                                                <span class="font-semibold text-on-surface text-xs sm:text-sm">{{ $person->nama_lengkap }}</span>
+                                                @if($person->has_duplicate_name && $person->nasab)
+                                                    <span class="text-[11px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20">
+                                                        {{ $person->nasab }}
+                                                    </span>
+                                                @elseif(!empty($person->gelar_pembeda))
+                                                    <span class="text-[11px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20">
+                                                        {{ $person->gelar_pembeda }}
+                                                    </span>
+                                                @endif
+                                            </div>
+                                            <span class="text-[10px] text-outline block mt-0.5 font-mono">
+                                                ID: #{{ $person->id }} &bull; {{ $person->created_at ? $person->created_at->diffForHumans() : 'Baru tercatat' }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-4 sm:px-6 py-3 whitespace-nowrap">
+                                    @if($person->jenis_kelamin === 'L')
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-secondary-fixed text-on-secondary-fixed rounded-full font-bold text-[10px]">
+                                            <i class="bi bi-gender-male"></i>
+                                            <span>LAKI-LAKI</span>
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-error-container text-on-error-container rounded-full font-bold text-[10px]">
+                                            <i class="bi bi-gender-female"></i>
+                                            <span>PEREMPUAN</span>
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="px-4 sm:px-6 py-3 text-on-surface-variant">
+                                    <div class="space-y-0.5 text-xs">
+                                        <div><span class="text-outline font-bold">Ayah:</span> {{ $person->father ? $person->father->nama_lengkap : '-' }}</div>
+                                        <div><span class="text-outline font-bold">Ibu:</span> {{ $person->mother ? $person->mother->nama_lengkap : ($person->nama_ibu_non_raja ?: '-') }}</div>
+                                    </div>
+                                </td>
+                                <td class="px-4 sm:px-6 py-3 text-center whitespace-nowrap">
+                                    @if(!$person->father_id && !$person->mother_id)
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-tertiary-fixed text-on-tertiary-fixed rounded-full text-[10px] font-black tracking-wider">
+                                            <span class="material-symbols-outlined text-[12px]">crown</span>
+                                            <span>LELUHUR PUNCAK</span>
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-surface-container-highest text-on-surface-variant rounded-full text-[10px] font-medium">
+                                            <i class="bi bi-link-45deg text-xs"></i>
+                                            <span>KETURUNAN</span>
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="px-4 sm:px-6 py-3 text-right whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-1 opacity-100 sm:opacity-85 sm:group-hover:opacity-100 transition-opacity">
+                                        <a href="{{ route('admin.people.create', ['as_parent_of' => $person->id]) }}" class="p-1.5 hover:bg-secondary/15 text-secondary rounded-lg transition-colors" title="Tambah Orang Tua / Leluhur ke Atas">
+                                            <i class="bi bi-chevron-up text-[15px] block leading-none"></i>
+                                        </a>
+                                        <a href="{{ route('admin.people.create', ['as_child_of' => $person->id]) }}" class="p-1.5 hover:bg-primary/15 text-primary rounded-lg transition-colors" title="Tambah Keturunan / Anak ke Bawah">
+                                            <i class="bi bi-chevron-down text-[15px] block leading-none"></i>
+                                        </a>
+                                        <a href="{{ route('person.trah', $person->id) }}" target="_blank" class="p-1.5 hover:bg-secondary/15 text-secondary rounded-lg transition-colors" title="Lihat Bagan Trah">
+                                            <span class="material-symbols-outlined text-[18px] block">account_tree</span>
+                                        </a>
+                                        <a href="{{ route('admin.people.edit', $person->id) }}" class="p-1.5 hover:bg-primary-fixed text-primary rounded-lg transition-colors" title="Edit Data">
+                                            <span class="material-symbols-outlined text-[18px] block">edit_square</span>
+                                        </a>
+                                        <form action="{{ route('admin.people.destroy', $person->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data ini?')" class="inline">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="p-1.5 hover:bg-error-container text-error rounded-lg transition-colors cursor-pointer" title="Hapus Data">
+                                                <span class="material-symbols-outlined text-[18px] block">delete</span>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="px-6 py-10 text-center text-on-surface-variant">
+                                    <span class="material-symbols-outlined text-2xl block text-outline mb-1">groups</span>
+                                    Belum ada data anggota yang tercatat.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="px-4 sm:px-6 py-3 border-t border-outline-variant bg-surface-container-low flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+                <p class="font-label-md text-on-surface-variant">
+                    Menampilkan {{ $latestMembers->count() }} anggota terbaru dari halaman Data Anggota
+                </p>
+                <a href="{{ route('admin.people.index') }}" class="text-xs text-secondary hover:underline font-bold inline-flex items-center gap-1">
+                    <span>Kelola Seluruh Data Anggota</span>
+                    <i class="bi bi-chevron-right text-[12px] leading-none"></i>
+                </a>
             </div>
         </div>
 
