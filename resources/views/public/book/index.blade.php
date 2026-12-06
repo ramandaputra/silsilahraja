@@ -270,6 +270,55 @@
             display: none;
         }
 
+        /* Gaya Pembaca Referensi Google Books */
+        body.gb-reader-body {
+            background-color: #dadce0;
+        }
+        #gb-toc-list::-webkit-scrollbar,
+        .gb-reading-desk::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        #gb-toc-list::-webkit-scrollbar-thumb,
+        .gb-reading-desk::-webkit-scrollbar-thumb {
+            background: rgba(60, 64, 67, 0.25);
+            border-radius: 9999px;
+        }
+        #gb-toc-list::-webkit-scrollbar-thumb:hover,
+        .gb-reading-desk::-webkit-scrollbar-thumb:hover {
+            background: rgba(60, 64, 67, 0.42);
+        }
+        @media (min-width: 1024px) {
+            body.gb-toc-desktop-closed #gb-toc-sidebar {
+                display: none !important;
+            }
+        }
+        @media (max-width: 1023px) {
+            #gb-toc-sidebar {
+                position: fixed;
+                top: 4rem;
+                bottom: 0;
+                left: 0;
+                z-index: 45;
+                width: 18.5rem;
+                max-width: 85vw;
+                transform: translateX(-100%);
+                transition: transform 0.22s ease;
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+            }
+            body.gb-toc-mobile-open #gb-toc-sidebar {
+                transform: translateX(0);
+            }
+            body.gb-toc-mobile-open #gb-toc-backdrop {
+                display: block !important;
+            }
+        }
+        @media (min-width: 640px) and (max-width: 1023px) {
+            #gb-toc-sidebar {
+                top: 5rem;
+            }
+        }
+
         /* Ukuran Font Khusus Persiapan & Tampilan Cetak Bagan (Dimaksimalkan Otomatis per Lembar) */
         body.is-printing-tree .trah-main-card {
             padding: 0 !important;
@@ -365,11 +414,19 @@
                 print-color-adjust: exact !important;
             }
 
-            main {
+            main,
+            .gb-workspace,
+            .gb-reading-desk,
+            .gb-sheets-stage {
+                display: block !important;
                 max-width: 100% !important;
                 width: 100% !important;
+                height: auto !important;
                 padding: 0 !important;
                 margin: 0 !important;
+                background: #ffffff !important;
+                background-color: #ffffff !important;
+                overflow: visible !important;
             }
 
             .trah-main-card,
@@ -507,165 +564,240 @@
         }
     </style>
 </head>
-<body class="bg-[#f8f7f5] text-gray-900 min-h-screen flex flex-col pt-16 sm:pt-20">
+<body class="gb-reader-body text-[#202124] min-h-screen flex flex-col pt-16 sm:pt-20">
 
     <!-- Navbar -->
     @include('public.partials.navbar')
 
-    <!-- Main Content -->
-    <main class="flex-grow max-w-7xl mx-auto w-full px-3 sm:px-4 py-3 sm:py-6">
+    <!-- Google Books Reader Shell -->
+    <main class="flex-1 flex flex-col w-full min-h-0">
 
-        <!-- Toolbar Kontrol Atas Ringkas (Pencarian & Zoom) -->
-        <div class="space-y-2 mb-4 no-print">
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
-                <!-- Pencarian Cepat Tokoh -->
-                <div class="md:col-span-7 relative">
+        <!-- Bilah Pembaca Atas Bergaya Google Books -->
+        <div class="bg-white border-b border-[#dadce0] sticky top-16 sm:top-20 z-30 no-print">
+            <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5">
+                <!-- Kiri: Tombol Daftar Isi + Identitas Buku -->
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <button type="button"
+                            id="gb-toc-toggle"
+                            onclick="toggleBookToc()"
+                            aria-expanded="true"
+                            aria-controls="gb-toc-sidebar"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-full text-xs font-semibold text-[#3c4043] bg-[#f1f3f4] hover:bg-[#e8eaed] active:scale-95 transition cursor-pointer shrink-0"
+                            title="Buka / Tutup Daftar Isi">
+                        <span class="material-symbols-outlined text-[18px] text-primary">toc</span>
+                        <span class="hidden sm:inline">Daftar Isi</span>
+                    </button>
+
+                    <div class="h-5 w-px bg-[#dadce0] hidden sm:block shrink-0"></div>
+
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="material-symbols-outlined text-[18px] text-secondary shrink-0 hidden sm:inline">menu_book</span>
+                            <h1 class="text-sm sm:text-[15px] font-bold text-[#202124] tracking-tight truncate">
+                                Buku Silsilah Kesultanan Riau-Lingga
+                            </h1>
+                        </div>
+                        <p class="text-[11px] text-[#5f6368] truncate leading-tight">
+                            {{ $totalRoots }} Trah Utama &bull; {{ $totalPeople }} Tokoh &bull; {{ $totalSheets }} Halaman
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Tengah: Pencarian "Cari di dalam buku ini..." bergaya Google Books -->
+                <div class="order-3 lg:order-2 w-full lg:w-auto lg:flex-1 lg:max-w-md relative">
                     <label for="book-search-input" class="sr-only">Cari tokoh di buku silsilah</label>
-                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[18px]">search</span>
-                    <input id="book-search-input" type="text" placeholder="Cari tokoh & lompat halaman..." autocomplete="off" class="w-full pl-9 pr-8 py-2 min-h-[40px] bg-white border border-gray-200 rounded-xl shadow-xs text-xs text-gray-800 focus:ring-2 focus:ring-secondary focus:border-secondary">
-                    <button type="button" id="book-search-clear" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded text-gray-400 hover:text-primary flex items-center justify-center cursor-pointer" aria-label="Bersihkan pencarian">
+                    <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5f6368] text-[18px]">search</span>
+                    <input id="book-search-input"
+                           type="text"
+                           placeholder="Cari tokoh di dalam buku ini..."
+                           autocomplete="off"
+                           class="w-full pl-10 pr-9 py-2 min-h-[40px] bg-[#f1f3f4] border border-transparent rounded-full text-xs text-[#202124] placeholder:text-[#5f6368] focus:bg-white focus:border-[#0059bb] focus:ring-2 focus:ring-[#0059bb]/20 focus:shadow-sm transition">
+                    <button type="button" id="book-search-clear" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full text-[#5f6368] hover:bg-[#e8eaed] hover:text-[#202124] flex items-center justify-center cursor-pointer" aria-label="Bersihkan pencarian">
                         <span class="material-symbols-outlined text-[15px]">close</span>
                     </button>
-                    <div id="book-search-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl max-h-64 overflow-y-auto z-50 divide-y divide-gray-100 text-xs"></div>
+                    <div id="book-search-dropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white border border-[#dadce0] rounded-xl shadow-xl max-h-72 overflow-y-auto z-50 divide-y divide-gray-100 text-xs"></div>
                 </div>
 
-                <!-- Kontrol Zoom (Identik dengan Halaman Trah) -->
-                <div class="md:col-span-5 flex items-center justify-between bg-white border border-gray-200 rounded-xl shadow-xs p-1 min-h-[40px]">
-                    <div class="flex items-center">
-                        <button type="button" onclick="zoomBookTree(-0.1)" class="w-8 h-8 flex items-center justify-center text-gray-700 hover:bg-gray-100 rounded-lg active:scale-90 transition" title="Perkecil">
-                            <i class="fa-solid fa-minus text-xs"></i>
-                        </button>
-                        <span id="zoom-badge" class="px-2 py-1 text-xs font-bold text-primary min-w-[46px] text-center select-none font-mono">100%</span>
-                        <button type="button" onclick="zoomBookTree(0.1)" class="w-8 h-8 flex items-center justify-center text-gray-700 hover:bg-gray-100 rounded-lg active:scale-90 transition" title="Perbesar">
-                            <i class="fa-solid fa-plus text-xs"></i>
-                        </button>
-                    </div>
-                    <div class="h-4 w-px bg-gray-200 mx-1"></div>
-                    <div class="flex items-center gap-1">
-                        <button type="button" onclick="fitBookTreeToScreen()" class="px-2.5 py-1.5 text-xs font-bold text-secondary bg-blue-50 hover:bg-blue-100 rounded-lg inline-flex items-center gap-1 active:scale-95 transition" title="Sesuaikan dengan Lebar Layar">
-                            <span class="material-symbols-outlined text-[15px]">fit_screen</span>
-                            <span>Paskan</span>
-                        </button>
-                        <button type="button" onclick="resetBookZoom()" class="px-2 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-lg active:scale-95 transition" title="Reset 100%">
-                            <span>Reset</span>
-                        </button>
-                    </div>
+                <!-- Kanan: Kontrol Zoom Ringkas -->
+                <div class="order-2 lg:order-3 flex items-center bg-[#f1f3f4] rounded-full p-1 min-h-[40px] shrink-0">
+                    <button type="button" onclick="zoomBookTree(-0.1)" class="w-8 h-8 flex items-center justify-center text-[#3c4043] hover:bg-white rounded-full active:scale-90 transition cursor-pointer" title="Perkecil" aria-label="Perkecil zoom">
+                        <span class="material-symbols-outlined text-[17px]">zoom_out</span>
+                    </button>
+                    <span id="zoom-badge" class="px-2 py-1 text-xs font-bold text-primary min-w-[44px] text-center select-none font-mono">100%</span>
+                    <button type="button" onclick="zoomBookTree(0.1)" class="w-8 h-8 flex items-center justify-center text-[#3c4043] hover:bg-white rounded-full active:scale-90 transition cursor-pointer" title="Perbesar" aria-label="Perbesar zoom">
+                        <span class="material-symbols-outlined text-[17px]">zoom_in</span>
+                    </button>
+                    <div class="h-4 w-px bg-[#dadce0] mx-1"></div>
+                    <button type="button" onclick="fitBookTreeToScreen()" class="px-2.5 py-1.5 text-xs font-semibold text-secondary bg-[#e8f0fe] hover:bg-[#d2e3fc] rounded-full inline-flex items-center gap-1 active:scale-95 transition cursor-pointer" title="Sesuaikan dengan Lebar Layar">
+                        <span class="material-symbols-outlined text-[15px]">fit_screen</span>
+                        <span class="hidden sm:inline">Paskan</span>
+                    </button>
+                    <button type="button" onclick="resetBookZoom()" class="px-2.5 py-1.5 text-xs font-medium text-[#3c4043] hover:bg-white rounded-full active:scale-95 transition cursor-pointer" title="Reset 100%">
+                        <span>Reset</span>
+                    </button>
                 </div>
             </div>
         </div>
 
-        <!-- Kumpulan Kartu Bagan Silsilah (Mode E-Book: tampil 1 halaman per waktu di layar, cetak semua saat PDF) -->
-        <div id="ebook-sheets-wrapper">
-            @forelse($sheets as $sheet)
-                <div id="sheet-{{ $sheet['number'] }}"
-                     data-sheet-number="{{ $sheet['number'] }}"
-                     class="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm p-4 sm:p-6 md:p-8 trah-main-card">
+        <!-- Backdrop Drawer Daftar Isi untuk Mobile / Tablet -->
+        <div id="gb-toc-backdrop" onclick="toggleBookToc(false)" class="hidden fixed inset-0 bg-black/35 z-40 lg:hidden no-print"></div>
 
-                    <!-- Header Judul Silsilah Zuriat (Format Persis Halaman Trah) -->
-                    <div class="book-sheet-header text-center sm:text-left border-b border-gray-200 pb-3 sm:pb-4 mb-4 sm:mb-6 print:pb-1 print:mb-1 print:border-b-gray-400 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-                        <div>
-                            <h2 class="text-lg sm:text-xl md:text-2xl print:text-[14px] font-extrabold tracking-wide uppercase text-gray-900 font-serif leading-tight">
-                                ZURIAT {{ strtoupper($sheet['root']->nama_lengkap) }}
-                                @if(!empty($sheet['root']->nama_pasangan))
-                                    DAN {{ strtoupper(explode(',', $sheet['root']->nama_pasangan)[0]) }}
+        <!-- Area Kerja Utama: Panel Daftar Isi Kiri + Meja Baca Google Books -->
+        <div class="gb-workspace flex-1 flex relative min-h-0">
+
+            <!-- Sidebar Daftar Isi (Contents) ala Google Books -->
+            <aside id="gb-toc-sidebar" class="w-72 shrink-0 bg-white border-r border-[#dadce0] flex flex-col lg:h-[calc(100vh-12.5rem)] lg:sticky lg:top-[8.5rem] no-print" aria-label="Daftar Isi Buku Silsilah">
+                <div class="px-4 py-3 border-b border-[#dadce0] flex items-center justify-between gap-2 shrink-0">
+                    <div>
+                        <div class="text-xs font-bold uppercase tracking-wider text-[#5f6368]">Daftar Isi</div>
+                        <div class="text-[11px] text-[#5f6368]">{{ $totalSheets }} Lembar Bagan</div>
+                    </div>
+                    <button type="button" onclick="toggleBookToc(false)" class="w-8 h-8 rounded-full inline-flex items-center justify-center text-[#5f6368] hover:bg-[#f1f3f4] cursor-pointer" title="Tutup Daftar Isi" aria-label="Tutup Daftar Isi">
+                        <span class="material-symbols-outlined text-[18px]">close</span>
+                    </button>
+                </div>
+
+                <div id="gb-toc-list" class="flex-1 overflow-y-auto p-2 space-y-0.5">
+                    @foreach($sheets as $sheet)
+                        @php $isSubChapter = !empty($sheet['from_sheet']); @endphp
+                        <button type="button"
+                                data-toc-sheet="{{ $sheet['number'] }}"
+                                onclick="jumpToBookSheet({{ $sheet['number'] }})"
+                                class="w-full text-left px-2.5 py-2 rounded-lg text-xs transition flex items-start justify-between gap-2 cursor-pointer {{ $isSubChapter ? 'pl-5' : '' }} {{ $sheet['number'] === 1 ? 'bg-[#e8f0fe] text-[#1967d2] font-semibold' : 'text-[#3c4043] hover:bg-[#f1f3f4]' }}">
+                            <span class="min-w-0 leading-snug">
+                                @if($isSubChapter)
+                                    <span class="text-[#80868b] font-normal block text-[10px]">Lanjutan Hal. {{ $sheet['from_sheet'] }}</span>
                                 @endif
-                            </h2>
-                            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-2 text-[10px] print:text-[14px] text-gray-500 mt-0.5 font-mono">
-                                @if(!empty($sheet['from_sheet']))
-                                    <button type="button" onclick="jumpToBookSheet({{ $sheet['from_sheet'] }})" class="font-bold text-secondary print:text-gray-700 hover:underline cursor-pointer">
-                                        Lanjutan dari Hal. {{ $sheet['from_sheet'] }}
-                                    </button>
-                                    <span>&bull;</span>
-                                @endif
-                                <span class="book-print-timestamp hidden print:inline">Dicetak pada: {{ \Carbon\Carbon::now()->translatedFormat('d F Y, H:i') }} WIB</span>
+                                <span class="block truncate">{{ strtoupper($sheet['root']->nama_lengkap) }}</span>
+                            </span>
+                            <span class="shrink-0 font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/5 text-[#5f6368]">
+                                {{ $sheet['number'] }}
+                            </span>
+                        </button>
+                    @endforeach
+                </div>
+            </aside>
+
+            <!-- Meja Baca Abu-Abu Tenang ala Google Books + Lembar Kertas A4 -->
+            <div class="gb-reading-desk flex-1 min-w-0 bg-[#dadce0] p-3 sm:p-6 md:p-8 flex flex-col items-center justify-start overflow-y-auto">
+                <!-- Kumpulan Kartu Bagan Silsilah (Mode E-Book: tampil 1 halaman per waktu di layar, cetak semua saat PDF) -->
+                <div id="ebook-sheets-wrapper" class="gb-sheets-stage w-full max-w-[1160px] mx-auto my-auto">
+                    @forelse($sheets as $sheet)
+                        <div id="sheet-{{ $sheet['number'] }}"
+                             data-sheet-number="{{ $sheet['number'] }}"
+                             data-sheet-title="ZURIAT {{ strtoupper($sheet['root']->nama_lengkap) }}"
+                             class="bg-white border border-[#c4c7cc] rounded-[3px] overflow-hidden shadow-[0_4px_18px_rgba(60,64,67,0.18),0_1px_3px_rgba(60,64,67,0.12)] p-4 sm:p-7 md:p-9 trah-main-card relative">
+
+                            <!-- Efek bayangan punggung halaman tipis khas buku fisik (tidak tercetak) -->
+                            <div class="hidden sm:block pointer-events-none absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-black/[0.04] to-transparent no-print"></div>
+
+                            <!-- Header Judul Silsilah Zuriat (Format Persis Halaman Trah) -->
+                            <div class="book-sheet-header text-center sm:text-left border-b border-gray-200 pb-3 sm:pb-4 mb-4 sm:mb-6 print:pb-1 print:mb-1 print:border-b-gray-400 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                                <div>
+                                    <h2 class="text-lg sm:text-xl md:text-2xl print:text-[14px] font-extrabold tracking-wide uppercase text-gray-900 font-serif leading-tight">
+                                        ZURIAT {{ strtoupper($sheet['root']->nama_lengkap) }}
+                                        @if(!empty($sheet['root']->nama_pasangan))
+                                            DAN {{ strtoupper(explode(',', $sheet['root']->nama_pasangan)[0]) }}
+                                        @endif
+                                    </h2>
+                                    <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-2 text-[10px] print:text-[14px] text-gray-500 mt-0.5 font-mono">
+                                        @if(!empty($sheet['from_sheet']))
+                                            <button type="button" onclick="jumpToBookSheet({{ $sheet['from_sheet'] }})" class="font-bold text-secondary print:text-gray-700 hover:underline cursor-pointer">
+                                                Lanjutan dari Hal. {{ $sheet['from_sheet'] }}
+                                            </button>
+                                            <span>&bull;</span>
+                                        @endif
+                                        <span class="book-print-timestamp hidden print:inline">Dicetak pada: {{ \Carbon\Carbon::now()->translatedFormat('d F Y, H:i') }} WIB</span>
+                                    </div>
+                                </div>
+                                <div class="text-[11px] print:text-[14px] font-mono font-bold text-gray-500 shrink-0">
+                                    Halaman {{ $sheet['number'] }} / {{ $totalSheets }}
+                                </div>
+                            </div>
+
+                            <!-- Area Diagram Pohon (Identik dengan Halaman Trah) -->
+                            <div class="trah-container">
+                                <div class="trah-sheet-tree" id="trah-sheet-tree-{{ $sheet['number'] }}" style="display: inline-block;">
+                                    @include('public.partials.trah_node', [
+                                        'node' => $sheet['root'],
+                                        'currentPersonId' => 0,
+                                        'childrenMap' => $sheet['children_map'],
+                                        'branchTypeMap' => $sheet['branch_type_map'],
+                                        'relatives' => [],
+                                        'peopleById' => $peopleById,
+                                        'continuationMap' => $sheet['continuation_map']
+                                    ])
+                                </div>
+                            </div>
+
+                            <!-- Catatan & Sumber (Format Buku Silsilah Sejajar) -->
+                            <div class="book-sheet-footer mt-12 pt-4 print:mt-1 print:pt-1 border-t border-gray-300 print:border-t-gray-400 text-left font-mono text-xs print:text-[14px] print:leading-tight text-gray-700 grid grid-cols-[max-content_auto_1fr] items-baseline gap-x-1.5 gap-y-1 print:gap-y-0">
+                                <strong class="whitespace-nowrap">CATATAN</strong>
+                                <strong class="px-0.5">:</strong>
+                                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 print:gap-x-3 print:gap-y-0.5 min-w-0">
+                                    <div class="inline-flex items-center gap-1"><i class="bi bi-gender-male text-black text-sm print:text-[14px]"></i> LAKI-LAKI</div>
+                                    <div class="inline-flex items-center gap-1"><i class="bi bi-gender-female text-black text-sm print:text-[14px]"></i> PEREMPUAN</div>
+                                    <div class="inline-flex items-center gap-1"><i class="bi bi-link-45deg text-sm print:text-[14px]"></i> MENIKAH / KAWIN DENGAN</div>
+                                </div>
+
+                                <strong class="whitespace-nowrap">LELUHUR PUNCAK</strong>
+                                <strong class="px-0.5">:</strong>
+                                <div class="min-w-0">{{ strtoupper($sheet['top_root']->nama_lengkap) }}{{ !empty($sheet['top_root']->gelar_pembeda) ? ' ('.strtoupper($sheet['top_root']->gelar_pembeda).')' : '' }}</div>
+
+                                <strong class="whitespace-nowrap">SUMBER</strong>
+                                <strong class="px-0.5">:</strong>
+                                <div class="min-w-0">Silsilah Keturunan Kesultanan Riau-Lingga</div>
                             </div>
                         </div>
-                        <div class="text-[11px] print:text-[14px] font-mono font-bold text-gray-500 shrink-0">
-                            Halaman {{ $sheet['number'] }} / {{ $totalSheets }}
+                    @empty
+                        <div class="bg-white border border-[#c4c7cc] rounded-[3px] shadow-sm p-10 text-center text-[#5f6368]">
+                            Belum ada data silsilah tercatat.
                         </div>
-                    </div>
-
-                    <!-- Area Diagram Pohon (Identik dengan Halaman Trah) -->
-                    <div class="trah-container">
-                        <div class="trah-sheet-tree" id="trah-sheet-tree-{{ $sheet['number'] }}" style="display: inline-block;">
-                            @include('public.partials.trah_node', [
-                                'node' => $sheet['root'],
-                                'currentPersonId' => 0,
-                                'childrenMap' => $sheet['children_map'],
-                                'branchTypeMap' => $sheet['branch_type_map'],
-                                'relatives' => [],
-                                'peopleById' => $peopleById,
-                                'continuationMap' => $sheet['continuation_map']
-                            ])
-                        </div>
-                    </div>
-
-                    <!-- Catatan & Sumber (Format Buku Silsilah Sejajar) -->
-                    <div class="book-sheet-footer mt-12 pt-4 print:mt-1 print:pt-1 border-t border-gray-300 print:border-t-gray-400 text-left font-mono text-xs print:text-[14px] print:leading-tight text-gray-700 grid grid-cols-[max-content_auto_1fr] items-baseline gap-x-1.5 gap-y-1 print:gap-y-0">
-                        <strong class="whitespace-nowrap">CATATAN</strong>
-                        <strong class="px-0.5">:</strong>
-                        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 print:gap-x-3 print:gap-y-0.5 min-w-0">
-                            <div class="inline-flex items-center gap-1"><i class="bi bi-gender-male text-black text-sm print:text-[14px]"></i> LAKI-LAKI</div>
-                            <div class="inline-flex items-center gap-1"><i class="bi bi-gender-female text-black text-sm print:text-[14px]"></i> PEREMPUAN</div>
-                            <div class="inline-flex items-center gap-1"><i class="bi bi-link-45deg text-sm print:text-[14px]"></i> MENIKAH / KAWIN DENGAN</div>
-                        </div>
-
-                        <strong class="whitespace-nowrap">LELUHUR PUNCAK</strong>
-                        <strong class="px-0.5">:</strong>
-                        <div class="min-w-0">{{ strtoupper($sheet['top_root']->nama_lengkap) }}{{ !empty($sheet['top_root']->gelar_pembeda) ? ' ('.strtoupper($sheet['top_root']->gelar_pembeda).')' : '' }}</div>
-
-                        <strong class="whitespace-nowrap">SUMBER</strong>
-                        <strong class="px-0.5">:</strong>
-                        <div class="min-w-0">Silsilah Keturunan Kesultanan Riau-Lingga</div>
-                    </div>
+                    @endforelse
                 </div>
-            @empty
-                <div class="bg-white border border-gray-200 rounded-xl p-10 text-center text-gray-500">
-                    Belum ada data silsilah tercatat.
-                </div>
-            @endforelse
+            </div>
         </div>
 
-        <!-- Navigasi Halaman Chevron & Tombol Cetak Bawah -->
-        <div class="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 no-print">
-            @if($totalSheets > 1)
-                <div class="flex items-center justify-center gap-2.5">
-                    <button type="button" id="ebook-prev-bottom" onclick="prevBookSheet()" class="w-11 h-11 inline-flex items-center justify-center rounded-xl border border-gray-300 bg-white text-primary hover:bg-surface-container disabled:opacity-40 disabled:cursor-not-allowed shadow-xs active:scale-95 transition-all cursor-pointer" title="Halaman Sebelumnya" aria-label="Halaman Sebelumnya">
-                        <i class="bi bi-chevron-left text-base leading-none"></i>
-                    </button>
+        <!-- Bilah Kontrol Bawah ala Google Books: Progress Baca, Pindah Halaman Chevron, & Tombol Cetak -->
+        <div class="bg-white border-t border-[#dadce0] sticky bottom-0 z-20 no-print">
+            <!-- Garis Progres Baca Buku -->
+            <div class="w-full h-[3px] bg-[#e8eaed] overflow-hidden">
+                <div id="gb-progress-fill" class="h-full bg-secondary transition-all duration-200" style="width: {{ $totalSheets > 0 ? round(100 / $totalSheets, 2) : 100 }}%;"></div>
+            </div>
 
-                    <span id="ebook-page-bottom" class="px-4 py-2.5 rounded-xl bg-white border border-gray-200 text-xs font-mono font-bold text-primary shadow-xs select-none">
-                        Halaman 1 dari {{ $totalSheets }}
-                    </span>
-
-                    <button type="button" id="ebook-next-bottom" onclick="nextBookSheet()" class="w-11 h-11 inline-flex items-center justify-center rounded-xl border border-primary bg-primary text-white hover:bg-secondary hover:border-secondary disabled:opacity-40 disabled:cursor-not-allowed shadow-xs active:scale-95 transition-all cursor-pointer" title="Halaman Berikutnya" aria-label="Halaman Berikutnya">
-                        <i class="bi bi-chevron-right text-base leading-none"></i>
-                    </button>
+            <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-2.5">
+                <!-- Info Halaman Aktif Ringkas -->
+                <div id="gb-active-sheet-status" class="hidden lg:block text-xs font-medium text-[#5f6368] truncate max-w-xs">
+                    {{ !empty($sheets[0]) ? 'ZURIAT ' . strtoupper($sheets[0]['root']->nama_lengkap) : 'Buku Silsilah' }}
                 </div>
-            @else
-                <div></div>
-            @endif
 
-            <button type="button" onclick="printBookSheets()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl text-xs font-bold text-white bg-primary hover:bg-secondary shadow-xs active:scale-95 transition-all cursor-pointer" title="Cetak atau Simpan Semua Trah ke PDF A4">
-                <i class="fa-solid fa-print text-xs"></i>
-                <span>Cetak Semua PDF</span>
-            </button>
+                <!-- Navigasi Pindah Halaman Chevron Saja -->
+                @if($totalSheets > 1)
+                    <div class="flex items-center justify-center gap-2">
+                        <button type="button" id="ebook-prev-bottom" onclick="prevBookSheet()" class="w-10 h-10 inline-flex items-center justify-center rounded-full border border-[#dadce0] bg-white text-primary hover:bg-[#f1f3f4] disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition-all cursor-pointer" title="Halaman Sebelumnya" aria-label="Halaman Sebelumnya">
+                            <i class="bi bi-chevron-left text-base leading-none"></i>
+                        </button>
+
+                        <span id="ebook-page-bottom" class="px-4 py-2 rounded-full bg-[#f1f3f4] text-xs font-mono font-bold text-[#202124] select-none">
+                            Halaman 1 dari {{ $totalSheets }}
+                        </span>
+
+                        <button type="button" id="ebook-next-bottom" onclick="nextBookSheet()" class="w-10 h-10 inline-flex items-center justify-center rounded-full border border-primary bg-primary text-white hover:bg-secondary hover:border-secondary disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition-all cursor-pointer" title="Halaman Berikutnya" aria-label="Halaman Berikutnya">
+                            <i class="bi bi-chevron-right text-base leading-none"></i>
+                        </button>
+                    </div>
+                @else
+                    <div class="text-xs font-mono font-semibold text-[#5f6368]">Halaman 1 dari 1</div>
+                @endif
+
+                <!-- Tombol Cetak Bawah -->
+                <button type="button" onclick="printBookSheets()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[40px] rounded-full text-xs font-bold text-white bg-primary hover:bg-secondary shadow-xs active:scale-95 transition-all cursor-pointer" title="Cetak atau Simpan Semua Trah ke PDF A4">
+                    <span class="material-symbols-outlined text-[16px]">print</span>
+                    <span>Cetak Semua PDF</span>
+                </button>
+            </div>
         </div>
     </main>
-
-    <footer class="w-full mt-auto py-8 sm:py-12 px-4 sm:px-margin-mobile md:px-margin-desktop bg-primary text-white border-t-4 border-secondary no-print">
-        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-            <div>
-                <div class="text-lg sm:text-xl md:text-2xl font-bold mb-1 tracking-tight">Silsilah Keluarga Raja</div>
-                <p class="opacity-70 text-xs sm:text-sm max-w-md leading-relaxed">
-                    Pusat Data Genealogi Digital untuk pelestarian sejarah keturunan nusantara dan warisan agung leluhur.
-                </p>
-            </div>
-            <div class="text-xs opacity-60 font-medium">
-                &copy; 2026 Silsilah Keluarga Digital. Hak Cipta Dilindungi.
-            </div>
-        </div>
-    </footer>
 
     @include('public.partials.trah_layout_script')
     <script>
@@ -689,20 +821,66 @@
             };
         }
 
+        function toggleBookToc(forceOpen = null) {
+            const isDesktop = window.innerWidth >= 1024;
+            const toggleBtn = document.getElementById('gb-toc-toggle');
+
+            if (isDesktop) {
+                const currentlyClosed = document.body.classList.contains('gb-toc-desktop-closed');
+                const shouldOpen = forceOpen !== null ? Boolean(forceOpen) : currentlyClosed;
+                document.body.classList.toggle('gb-toc-desktop-closed', !shouldOpen);
+                if (toggleBtn) toggleBtn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+                if (autoFitActive) {
+                    setTimeout(fitBookTreeToScreen, 60);
+                }
+            } else {
+                const currentlyOpen = document.body.classList.contains('gb-toc-mobile-open');
+                const shouldOpen = forceOpen !== null ? Boolean(forceOpen) : !currentlyOpen;
+                document.body.classList.toggle('gb-toc-mobile-open', shouldOpen);
+                if (toggleBtn) toggleBtn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+            }
+        }
+
         function showActiveSheetOnly() {
+            let activeTitle = '';
             document.querySelectorAll('.trah-main-card').forEach((card) => {
                 const num = Number(card.getAttribute('data-sheet-number'));
-                card.classList.toggle('is-ebook-hidden', num !== activeSheetNumber);
+                const isActive = num === activeSheetNumber;
+                card.classList.toggle('is-ebook-hidden', !isActive);
+                if (isActive) {
+                    activeTitle = card.getAttribute('data-sheet-title') || '';
+                }
             });
 
             const bottomLabel = document.getElementById('ebook-page-bottom');
             if (bottomLabel) bottomLabel.textContent = `Halaman ${activeSheetNumber} dari ${TOTAL_SHEETS}`;
+
+            const statusLabel = document.getElementById('gb-active-sheet-status');
+            if (statusLabel && activeTitle) statusLabel.textContent = activeTitle;
+
+            const progressFill = document.getElementById('gb-progress-fill');
+            if (progressFill && TOTAL_SHEETS > 0) {
+                progressFill.style.width = ((activeSheetNumber / TOTAL_SHEETS) * 100).toFixed(2) + '%';
+            }
 
             const prevBtn = document.getElementById('ebook-prev-bottom');
             if (prevBtn) prevBtn.disabled = activeSheetNumber <= 1;
 
             const nextBtn = document.getElementById('ebook-next-bottom');
             if (nextBtn) nextBtn.disabled = activeSheetNumber >= TOTAL_SHEETS;
+
+            document.querySelectorAll('[data-toc-sheet]').forEach((item) => {
+                const num = Number(item.getAttribute('data-toc-sheet'));
+                const isActive = num === activeSheetNumber;
+                item.classList.toggle('bg-[#e8f0fe]', isActive);
+                item.classList.toggle('text-[#1967d2]', isActive);
+                item.classList.toggle('font-semibold', isActive);
+                item.classList.toggle('text-[#3c4043]', !isActive);
+                item.classList.toggle('hover:bg-[#f1f3f4]', !isActive);
+                if (isActive && item.offsetParent !== null) {
+                    item.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                }
+            });
         }
 
         function applyBookZoom(zoomLevel) {
@@ -780,6 +958,10 @@
             if (TOTAL_SHEETS < 1) return;
             activeSheetNumber = Math.max(1, Math.min(TOTAL_SHEETS, Number(sheetNum) || 1));
             autoFitActive = true;
+
+            if (window.innerWidth < 1024 && document.body.classList.contains('gb-toc-mobile-open')) {
+                toggleBookToc(false);
+            }
 
             document.querySelectorAll('.trah-person-box.is-search-match').forEach((el) => {
                 el.classList.remove('is-search-match');
@@ -1098,6 +1280,13 @@
         });
 
         function initBookPage() {
+            const toggleBtn = document.getElementById('gb-toc-toggle');
+            if (toggleBtn) {
+                const isOpen = window.innerWidth >= 1024
+                    ? !document.body.classList.contains('gb-toc-desktop-closed')
+                    : document.body.classList.contains('gb-toc-mobile-open');
+                toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            }
             showActiveSheetOnly();
             layoutActiveSheet();
         }
