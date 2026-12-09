@@ -5,9 +5,9 @@ $SshKey = 'C:\Users\HP\.ssh\id_ed25519'
 $RemoteUserHost = 'silsila2@lombardia.id.rapidplex.com'
 $RemotePort = '64000'
 $RemoteAppDir = '/home/silsila2/silsilahraja'
-$RemoteSqlFile = "$RemoteAppDir/storage/app/backups/backup-silsilahraja-latest.sql"
+$TargetFilename = 'backup-silsilahraja-latest.sql'
+$RemoteSqlFile = "$RemoteAppDir/storage/app/backups/$TargetFilename"
 $LogFile = 'C:\laragon\www\silsilahraja\storage\logs\backup-local-sync.log'
-$RetentionDays = 30
 
 if (-not (Test-Path $BackupDir)) {
     New-Item -ItemType Directory -Path $BackupDir -Force | Out-Null
@@ -19,10 +19,8 @@ if (-not (Test-Path $logDir)) {
 }
 
 $stamp = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
-$dateTag = (Get-Date).ToString('yyyy-MM-dd')
-$latestTarget = Join-Path $BackupDir 'backup-silsilahraja-latest.sql'
-$datedTarget = Join-Path $BackupDir ("backup-silsilahraja-$dateTag.sql")
-$tempTarget = Join-Path $BackupDir ".tmp-sync-$dateTag.sql"
+$latestTarget = Join-Path $BackupDir $TargetFilename
+$tempTarget = Join-Path $BackupDir ".tmp-sync.sql"
 
 try {
     # 1. Pastikan dump SQL terbaru dibuat di server produksi
@@ -31,23 +29,21 @@ try {
         throw "Perintah SSH dump database produksi gagal dengan kode keluar $LASTEXITCODE."
     }
 
-    # 2. Unduh file SQL terbaru ke file sementara lalu pindahkan secara atomik
+    # 2. Unduh file SQL terbaru ke file sementara lalu timpa secara atomik (1 file persis Google Drive)
     & scp -P $RemotePort -i $SshKey -o BatchMode=yes -o ConnectTimeout=20 "${RemoteUserHost}:$RemoteSqlFile" $tempTarget | Out-Null
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $tempTarget) -or ((Get-Item $tempTarget).Length -le 0)) {
         throw "Proses unduh SCP ke [$tempTarget] gagal atau file kosong."
     }
 
     Move-Item -Path $tempTarget -Destination $latestTarget -Force
-    Copy-Item -Path $latestTarget -Destination $datedTarget -Force
 
-    # 3. Bersihkan arsip harian lokal yang lebih lama dari retensi
-    $cutoff = (Get-Date).AddDays(-$RetentionDays)
+    # 3. Pastikan hanya tersisa 1 file backup-silsilahraja-latest.sql di folder lokal
     Get-ChildItem -Path $BackupDir -Filter 'backup-silsilahraja-*.sql' | Where-Object {
-        $_.FullName -ne $latestTarget -and $_.FullName -ne $datedTarget -and $_.LastWriteTime -lt $cutoff
+        $_.Name -ne $TargetFilename
     } | Remove-Item -Force -ErrorAction SilentlyContinue
 
     $kb = [Math]::Round(((Get-Item $latestTarget).Length / 1024), 2)
-    Add-Content -Path $LogFile -Value "[$stamp] OK: Backup SQL produksi disalin ke [$latestTarget] & [$datedTarget] ($kb KB)."
+    Add-Content -Path $LogFile -Value "[$stamp] OK: Backup SQL produksi disalin ke [$latestTarget] ($kb KB, mode 1 file)."
 } catch {
     if (Test-Path $tempTarget) {
         Remove-Item -Path $tempTarget -Force -ErrorAction SilentlyContinue

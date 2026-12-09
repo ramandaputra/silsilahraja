@@ -156,21 +156,19 @@ class BackupCommandTest extends TestCase
         touch($staleFile, now()->subDays(45)->getTimestamp());
 
         config([
-            'backup.local_mirror_path'           => $mirrorDir,
-            'backup.local_mirror_retention_days' => 30,
+            'backup.local_mirror_path' => $mirrorDir,
+            'backup.mode'              => 'overwrite',
         ]);
 
         try {
             $this->artisan('backup:gdrive --local-only')
                 ->assertSuccessful();
 
-            $latestMirror = $mirrorDir . DIRECTORY_SEPARATOR . 'backup-silsilahraja-latest.sql';
-            $todayMirror = $mirrorDir . DIRECTORY_SEPARATOR . 'backup-silsilahraja-' . now('Asia/Jakarta')->format('Y-m-d') . '.sql';
-
-            $this->assertFileExists($latestMirror);
-            $this->assertFileExists($todayMirror);
+            $files = glob($mirrorDir . DIRECTORY_SEPARATOR . 'backup-silsilahraja-*') ?: [];
+            $this->assertCount(1, $files);
+            $this->assertSame('backup-silsilahraja-latest.sql', basename($files[0]));
             $this->assertFileDoesNotExist($staleFile);
-            $this->assertStringContainsString('activity_logs', (string) file_get_contents($latestMirror));
+            $this->assertStringContainsString('activity_logs', (string) file_get_contents($files[0]));
         } finally {
             File::deleteDirectory($mirrorDir);
         }

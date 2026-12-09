@@ -72,9 +72,9 @@ class GoogleDriveBackupService
             $mirrorPath = null;
             $mirrorDir = trim((string) config('backup.local_mirror_path', ''));
             if ($mirrorDir !== '') {
-                $mirrorInfo = $this->mirrorSqlToDirectory($tempSqlPath, $mirrorDir, $timestamp);
+                $mirrorInfo = $this->mirrorSqlToDirectory($tempSqlPath, $mirrorDir, $timestamp, $isOverwrite);
                 $mirroredLocal = true;
-                $mirrorPath = $mirrorInfo['latest_path'];
+                $mirrorPath = $mirrorInfo['target_path'];
             }
 
             if ($includeStorage) {
@@ -599,44 +599,34 @@ class GoogleDriveBackupService
     }
 
     /**
-     * Menyimpan salinan SQL terbaru dan arsip harian ke folder backup lokal (mis. OneDrive) dengan masa retensi aman.
+     * Menyimpan salinan SQL ke folder backup lokal (mis. OneDrive) dengan nama dan mode sama persis seperti Google Drive.
      *
-     * @return array{latest_path: string, dated_path: string}
+     * @return array{target_path: string}
      */
-    private function mirrorSqlToDirectory(string $sourceSqlPath, string $mirrorDir, string $timestamp): array
+    private function mirrorSqlToDirectory(string $sourceSqlPath, string $mirrorDir, string $timestamp, bool $isOverwrite): array
     {
         File::ensureDirectoryExists($mirrorDir);
 
-        $latestTarget = $mirrorDir . DIRECTORY_SEPARATOR . self::LATEST_BASENAME . '.sql';
-        $dateTag = substr($timestamp, 0, 10);
-        $datedTarget = $mirrorDir . DIRECTORY_SEPARATOR . self::BACKUP_PREFIX . $dateTag . '.sql';
+        $filename = $isOverwrite
+            ? self::LATEST_BASENAME . '.sql'
+            : self::BACKUP_PREFIX . $timestamp . '.sql';
+        $targetPath = $mirrorDir . DIRECTORY_SEPARATOR . $filename;
 
         $tmpMirror = $mirrorDir . DIRECTORY_SEPARATOR . '.tmp-' . $timestamp . '.sql';
         if (!@copy($sourceSqlPath, $tmpMirror)) {
             throw new RuntimeException("Gagal menyalin backup SQL ke folder lokal {$mirrorDir}.");
         }
-        if (!@rename($tmpMirror, $latestTarget)) {
+        if (!@rename($tmpMirror, $targetPath)) {
             @unlink($tmpMirror);
-            throw new RuntimeException("Gagal memindahkan file SQL terbaru ke {$latestTarget}.");
+            throw new RuntimeException("Gagal memindahkan file SQL terbaru ke {$targetPath}.");
         }
-        @copy($latestTarget, $datedTarget);
 
-        // Bersihkan arsip harian lama sesuai retensi hari agar folder OneDrive tetap rapi
-        $keepDays = max(1, (int) config('backup.local_mirror_retention_days', 30));
-        $cutoffTime = now()->subDays($keepDays)->getTimestamp();
-        $pattern = $mirrorDir . DIRECTORY_SEPARATOR . self::BACKUP_PREFIX . '*.sql';
-        foreach (glob($pattern) ?: [] as $existing) {
-            if ($existing === $latestTarget || $existing === $datedTarget) {
-                continue;
-            }
-            if ((@filemtime($existing) ?: time()) < $cutoffTime) {
-                @unlink($existing);
-            }
-        }
+        // Pada mode overwrite, pastikan hanya tersisa 1 file terbaru agar persis dengan folder Google Drive
+        $keepCount = $isOverwrite ? 1 : max(1, (int) config('backup.local_retention_count', 7));
+        $this->pruneLocalBackups($mirrorDir, $keepCount, $targetPath);
 
         return [
-            'latest_path' => $latestTarget,
-            'dated_path'  => $datedTarget,
+            'target_path' => $targetPath,
         ];
     }
 
