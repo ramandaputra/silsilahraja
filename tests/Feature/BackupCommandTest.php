@@ -145,4 +145,34 @@ class BackupCommandTest extends TestCase
         $this->assertStringContainsString('backup-silsilahraja-latest.sql', $log->description);
         $this->assertStringContainsString('mode overwrite: 1 versi lama diganti', $log->description);
     }
+
+    public function test_local_backup_mirrors_sql_to_custom_local_folder_and_prunes_old_daily_files(): void
+    {
+        $mirrorDir = storage_path('framework/testing/mirror_' . uniqid());
+        File::ensureDirectoryExists($mirrorDir);
+
+        $staleFile = $mirrorDir . DIRECTORY_SEPARATOR . 'backup-silsilahraja-2020-01-01.sql';
+        file_put_contents($staleFile, '-- stale');
+        touch($staleFile, now()->subDays(45)->getTimestamp());
+
+        config([
+            'backup.local_mirror_path'           => $mirrorDir,
+            'backup.local_mirror_retention_days' => 30,
+        ]);
+
+        try {
+            $this->artisan('backup:gdrive --local-only')
+                ->assertSuccessful();
+
+            $latestMirror = $mirrorDir . DIRECTORY_SEPARATOR . 'backup-silsilahraja-latest.sql';
+            $todayMirror = $mirrorDir . DIRECTORY_SEPARATOR . 'backup-silsilahraja-' . now('Asia/Jakarta')->format('Y-m-d') . '.sql';
+
+            $this->assertFileExists($latestMirror);
+            $this->assertFileExists($todayMirror);
+            $this->assertFileDoesNotExist($staleFile);
+            $this->assertStringContainsString('activity_logs', (string) file_get_contents($latestMirror));
+        } finally {
+            File::deleteDirectory($mirrorDir);
+        }
+    }
 }

@@ -19,8 +19,10 @@ return [
     | Penyimpanan Lokal Sementara & Retensi
     |--------------------------------------------------------------------------
     */
-    'local_path'            => storage_path('app/backups'),
-    'local_retention_count' => (int) env('BACKUP_LOCAL_RETENTION_COUNT', 7),
+    'local_path'                  => storage_path('app/backups'),
+    'local_retention_count'       => (int) env('BACKUP_LOCAL_RETENTION_COUNT', 7),
+    'local_mirror_path'           => env('BACKUP_LOCAL_MIRROR_PATH'),
+    'local_mirror_retention_days' => (int) env('BACKUP_LOCAL_MIRROR_RETENTION_DAYS', 30),
 
     /*
     |--------------------------------------------------------------------------

@@ -38,13 +38,16 @@ class BackupToGoogleDrive extends Command
         }
 
         $sizeKb = number_format($result['size_bytes'] / 1024, 2);
+        $mirrorNote = !empty($result['mirrored_local']) && !empty($result['mirror_path'])
+            ? " Salinan SQL lokal disimpan ke [{$result['mirror_path']}]."
+            : '';
 
         if ($result['uploaded']) {
             $modeNote = ($result['mode'] ?? 'overwrite') === 'overwrite'
                 ? ' (mode overwrite: ' . $result['pruned_drive_count'] . ' versi lama diganti)'
                 : ($result['pruned_drive_count'] > 0 ? " ({$result['pruned_drive_count']} backup lama dihapus)" : '');
 
-            $summary = "Backup harian [{$result['filename']}] ({$sizeKb} KB) berhasil dibuat dan diunggah ke Google Drive{$modeNote}.";
+            $summary = "Backup harian [{$result['filename']}] ({$sizeKb} KB) berhasil dibuat dan diunggah ke Google Drive{$modeNote}.{$mirrorNote}";
 
             Log::info($summary, ['drive_file_id' => $result['drive_file_id']]);
             $this->recordLog('BACKUP', $summary);
@@ -54,7 +57,7 @@ class BackupToGoogleDrive extends Command
         }
 
         if ($localOnly) {
-            $summary = "Backup lokal [{$result['filename']}] ({$sizeKb} KB) berhasil dibuat di storage/app/backups (--local-only).";
+            $summary = "Backup lokal [{$result['filename']}] ({$sizeKb} KB) berhasil dibuat di storage/app/backups (--local-only).{$mirrorNote}";
             Log::info($summary);
             $this->recordLog('BACKUP', $summary);
             $this->info($summary);
@@ -62,7 +65,7 @@ class BackupToGoogleDrive extends Command
             return self::SUCCESS;
         }
 
-        $warning = "Backup lokal [{$result['filename']}] ({$sizeKb} KB) berhasil dibuat, namun belum diunggah karena kredensial Google Drive di .env belum lengkap.";
+        $warning = "Backup lokal [{$result['filename']}] ({$sizeKb} KB) berhasil dibuat, namun belum diunggah karena kredensial Google Drive di .env belum lengkap.{$mirrorNote}";
         Log::warning($warning);
         $this->recordLog('BACKUP', $warning);
         $this->warn($warning);

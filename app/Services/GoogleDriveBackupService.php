@@ -68,6 +68,15 @@ class GoogleDriveBackupService
         try {
             $this->dumpDatabase($tempSqlPath);
 
+            $mirroredLocal = false;
+            $mirrorPath = null;
+            $mirrorDir = trim((string) config('backup.local_mirror_path', ''));
+            if ($mirrorDir !== '') {
+                $mirrorInfo = $this->mirrorSqlToDirectory($tempSqlPath, $mirrorDir, $timestamp);
+                $mirroredLocal = true;
+                $mirrorPath = $mirrorInfo['latest_path'];
+            }
+
             if ($includeStorage) {
                 $this->createZipArchive($tempZipPath, $tempSqlPath);
                 if (!@rename($tempZipPath, $backupPath)) {
@@ -98,6 +107,8 @@ class GoogleDriveBackupService
             'zip_path'            => $backupPath,
             'size_bytes'          => $sizeBytes,
             'uploaded'            => false,
+            'mirrored_local'      => $mirroredLocal,
+            'mirror_path'         => $mirrorPath,
             'drive_configured'    => $this->isGoogleDriveConfigured(),
             'drive_file_id'       => null,
             'drive_link'          => null,
@@ -585,6 +596,48 @@ class GoogleDriveBackupService
         }
 
         return $deleted;
+    }
+
+    /**
+     * Menyimpan salinan SQL terbaru dan arsip harian ke folder backup lokal (mis. OneDrive) dengan masa retensi aman.
+     *
+     * @return array{latest_path: string, dated_path: string}
+     */
+    private function mirrorSqlToDirectory(string $sourceSqlPath, string $mirrorDir, string $timestamp): array
+    {
+        File::ensureDirectoryExists($mirrorDir);
+
+        $latestTarget = $mirrorDir . DIRECTORY_SEPARATOR . self::LATEST_BASENAME . '.sql';
+        $dateTag = substr($timestamp, 0, 10);
+        $datedTarget = $mirrorDir . DIRECTORY_SEPARATOR . self::BACKUP_PREFIX . $dateTag . '.sql';
+
+        $tmpMirror = $mirrorDir . DIRECTORY_SEPARATOR . '.tmp-' . $timestamp . '.sql';
+        if (!@copy($sourceSqlPath, $tmpMirror)) {
+            throw new RuntimeException("Gagal menyalin backup SQL ke folder lokal {$mirrorDir}.");
+        }
+        if (!@rename($tmpMirror, $latestTarget)) {
+            @unlink($tmpMirror);
+            throw new RuntimeException("Gagal memindahkan file SQL terbaru ke {$latestTarget}.");
+        }
+        @copy($latestTarget, $datedTarget);
+
+        // Bersihkan arsip harian lama sesuai retensi hari agar folder OneDrive tetap rapi
+        $keepDays = max(1, (int) config('backup.local_mirror_retention_days', 30));
+        $cutoffTime = now()->subDays($keepDays)->getTimestamp();
+        $pattern = $mirrorDir . DIRECTORY_SEPARATOR . self::BACKUP_PREFIX . '*.sql';
+        foreach (glob($pattern) ?: [] as $existing) {
+            if ($existing === $latestTarget || $existing === $datedTarget) {
+                continue;
+            }
+            if ((@filemtime($existing) ?: time()) < $cutoffTime) {
+                @unlink($existing);
+            }
+        }
+
+        return [
+            'latest_path' => $latestTarget,
+            'dated_path'  => $datedTarget,
+        ];
     }
 
     /**
